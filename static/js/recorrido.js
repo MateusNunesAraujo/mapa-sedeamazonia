@@ -133,7 +133,8 @@ function rejillaChoques(mallas) {
 
 // Árboles sencillos para que se sienta el campus. Van en el pasto, lejos de edificios,
 // andenes, canchas y puntos de partida (evitar: posiciones donde no puede haber árboles).
-function crearEntorno(scene, modelo, caja, obstaculos, evitar) {
+// maxArboles: según la calidad del 3D elegida en Configuraciones (configuraciones.js)
+function crearEntorno(scene, modelo, caja, obstaculos, evitar, maxArboles = 450) {
   const centro = caja.getCenter(new THREE.Vector3());
   const tam = caja.getSize(new THREE.Vector3());
   const MARGEN = 30;
@@ -188,7 +189,7 @@ function crearEntorno(scene, modelo, caja, obstaculos, evitar) {
   };
 
   // Árboles en instancias (pocas llamadas de dibujo aunque sean muchos)
-  const MAX = 450;   // el sendero agranda el mundo a ~300 x 430 m: más árboles para llenarlo
+  const MAX = maxArboles;   // el sendero agranda el mundo a ~300 x 430 m: 450 lo llenan (calidad media)
   const matCopas = [0x2f6b26, 0x3d7d2c, 0x285c22].map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
   const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 3.2, 7),
     new THREE.MeshLambertMaterial({ color: 0x5a3a1f }), MAX);
@@ -467,8 +468,11 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
     await cargarThree();
     const gltf = await new GLTFLoader().loadAsync(src);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    // Calidad del 3D (menú → Configuraciones). Sin configuraciones.js queda como antes (media).
+    const ajustes = window.configuracion?.ajustes3d?.()
+      || { resolucion: 1.5, suavizado: true, arboles: 450, energia: 'default' };
+    renderer = new THREE.WebGLRenderer({ antialias: ajustes.suavizado, powerPreference: ajustes.energia });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, ajustes.resolucion));
     renderer.setSize(window.innerWidth, window.innerHeight);
     raiz.prepend(renderer.domElement);
 
@@ -480,6 +484,17 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
     sol.position.set(20, 30, 15);
     scene.add(sol);
 
+    // Calidad Alta: cielo con degradado y neblina (recorrido-cielo.js)
+    let cielo = null;
+    if (ajustes.cielo) {
+      try {
+        const { crearCielo } = await import('./recorrido-cielo.js?v=3');
+        cielo = crearCielo(THREE, scene, new THREE.Box3().setFromObject(gltf.scene), sol.position);
+      } catch (err) {
+        console.warn('Sin cielo ni neblina:', err);   // el recorrido sigue con el cielo plano
+      }
+    }
+
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 900);
     scene.add(gltf.scene);
 
@@ -489,7 +504,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
     const caja = new THREE.Box3().setFromObject(gltf.scene);
     const partidas = [];
     gltf.scene.traverse((o) => { if (o.name.startsWith('inicio')) partidas.push(o.getWorldPosition(new THREE.Vector3())); });
-    crearEntorno(scene, gltf.scene, caja, obstaculos, partidas);
+    crearEntorno(scene, gltf.scene, caja, obstaculos, partidas, ajustes.arboles);
     // El modelo va a la rejilla de choques; los troncos (instancias) se revisan siempre
     const celdasChoque = rejillaChoques(obstaculos.filter((o) => !o.isInstancedMesh));
     const siempre = obstaculos.filter((o) => o.isInstancedMesh);
@@ -642,7 +657,35 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
       estado.ocultarAyuda = setTimeout(
         () => raiz.querySelectorAll('.recorrido-ayuda').forEach((a) => a.classList.add('oculta')), 6000);
     }
-    botonModo.addEventListener('click', () => cambiarModo(estado.modo === 'aereo' ? 'caminar' : 'aereo'));
+    // Al bajar con el botón, se camina donde se estaba mirando en la vista aérea (el centro
+    // de la órbita) y no donde se caminaba antes. Si ese punto cae sobre un techo o un
+    // árbol, se busca en espiral el suelo libre más cercano; si no hay, se queda donde estaba.
+    const desdeArriba = new THREE.Raycaster();
+    function bajarAlSuelo() {
+      const o = estado.orbita.objetivo;
+      const alto = caja.max.y + 5;
+      const punto = new THREE.Vector3();
+      for (let r = 0; r <= 30; r += 1.5) {
+        const pasos = r === 0 ? 1 : Math.ceil(2 * Math.PI * r / 1.5);
+        for (let k = 0; k < pasos; k++) {
+          const a = (k / pasos) * 2 * Math.PI;
+          const x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r;
+          if (x < caja.min.x || x > caja.max.x || z < caja.min.z || z > caja.max.z) continue;
+          desdeArriba.set(punto.set(x, alto, z), new THREE.Vector3(0, -1, 0));
+          const hit = desdeArriba.intersectObjects(obstaculos, false)[0];
+          const y = hit ? hit.point.y : -0.06;
+          if (y > 0.5) continue;               // techo, copa o muro: no es suelo
+          pies.set(x, y, z);
+          estado.yaw = estado.orbita.yaw;      // mirar hacia donde miraba la cámara aérea
+          estado.pitch = 0;
+          return;
+        }
+      }
+    }
+    botonModo.addEventListener('click', () => {
+      if (estado.modo === 'aereo') { bajarAlSuelo(); cambiarModo('caminar'); }
+      else cambiarModo('aereo');
+    });
 
     controlesTactiles(raiz, estado);
     controlesPC(raiz, estado);
@@ -721,6 +764,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
       scene.fog.near = o.dist * 1.5;
       scene.fog.far = o.dist * 4 + 60;
       marcador.position.set(pies.x, pies.y + 2.2 + Math.sin(performance.now() / 300) * 0.3, pies.z);
+      if (cielo) cielo.actualizar(camera, dt);
       renderer.render(scene, camera);
 
       ponerEtiquetas(o.dist * 2.2, false);
@@ -804,6 +848,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
       camera.rotation.set(estado.pitch, estado.yaw, 0, 'YXZ');
       scene.fog.near = 25;
       scene.fog.far = 90;
+      if (cielo) cielo.actualizar(camera, dt);
       renderer.render(scene, camera);
       ponerEtiquetas(35, true);
     }

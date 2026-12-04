@@ -48,7 +48,14 @@ const bounds = [
 ];
 
 const image = L.imageOverlay("/static/Mapa%20U.png", bounds).addTo(map);
-map.fitBounds(bounds);
+// Al abrir, la vista arranca de cerca sobre la zona de edificios (abajo a la derecha de la
+// imagen) y no sobre todo el plano; se puede alejar con el pellizco o la rueda.
+// [y, x] sacados de las huellas de los edificios (scripts/modelos/comun.py, HUELLAS_PLANO).
+const ZONA_EDIFICIOS = [
+  [95, 550],
+  [415, 915],
+];
+map.fitBounds(ZONA_EDIFICIOS);
 
 map.on("pm:create", (e) => {
   console.log(e.layer.getLatLngs()[0]);
@@ -375,10 +382,10 @@ menuLateral.querySelectorAll(".menu-item[data-proximamente]").forEach((opcion) =
     Swal.fire({
       title: opcion.querySelector("strong").textContent,
       text: opcion.dataset.proximamente,
-      footer: "Próximamente",
+      footer: window.t ? t("prox.footer") : "Próximamente",
       icon: "info",
       iconColor: "#03A65A",
-      confirmButtonText: "Entendido",
+      confirmButtonText: window.t ? t("prox.ok") : "Entendido",
       confirmButtonColor: "#025928",
     });
   });

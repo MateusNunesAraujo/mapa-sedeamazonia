@@ -384,10 +384,13 @@
     } else {
       avatar.innerHTML = iconoMenuOriginal;
       avatar.classList.remove('cuenta-avatar--lleno');
-      tituloMenu.textContent = 'Mi cuenta';
-      sub.textContent = usuario ? 'Completa tu perfil' : 'Iniciar sesión o crear cuenta';
+      const t = window.t || ((c) => ({ 'cuenta.titulo': 'Mi cuenta', 'cuenta.completar': 'Completa tu perfil', 'cuenta.entrar': 'Iniciar sesión o crear cuenta' })[c]);
+      tituloMenu.textContent = t('cuenta.titulo');
+      sub.textContent = usuario ? t('cuenta.completar') : t('cuenta.entrar');
     }
   }
+  // idioma.js: al cambiar de idioma se vuelve a pintar "Mi cuenta"
+  document.addEventListener('idiomaCambiado', actualizarMenu);
 
   function pintarPerfil() {
     if (!perfil) return;
