@@ -21,11 +21,12 @@
   //  suavizado:  antialias de los bordes
   //  arboles:    árboles de relleno alrededor de los edificios (no los del sendero ni los del álbum)
   //  energia:    preferencia de GPU que se le pide al navegador
+  //  hojas:      hojas por árbol de relleno (ramas y hojas una por una); 0 = copa simple
   //  cielo:      cielo con degradado y neblina baja (recorrido-cielo.js)
   const AJUSTES_3D = {
-    baja: { resolucion: 1, suavizado: true, arboles: 150, energia: 'low-power' },
-    media: { resolucion: 1.5, suavizado: true, arboles: 450, energia: 'default' },
-    alta: { resolucion: 2, suavizado: true, arboles: 650, energia: 'high-performance', cielo: true },
+    baja: { resolucion: 1, suavizado: true, arboles: 150, hojas: 0, energia: 'low-power' },
+    media: { resolucion: 1.5, suavizado: true, arboles: 450, hojas: 320, energia: 'default' },
+    alta: { resolucion: 2, suavizado: true, arboles: 650, hojas: 600, energia: 'high-performance', cielo: true },
   };
 
   function calidad3d() {
@@ -86,8 +87,11 @@
           </div>
           ${htmlCalidad()}
         </div>`,
-      confirmButtonText: `<span data-i18n="config.cerrar">${t('config.cerrar')}</span>`,
+      // Cada ajuste ya se guarda al tocarlo; "Guardar" solo confirma y cierra, igual que la X
+      confirmButtonText: `<span data-i18n="config.guardar">${t('config.guardar')}</span>`,
       confirmButtonColor: '#025928',
+      showCloseButton: true,
+      closeButtonAriaLabel: t('config.cerrar'),
       // Anclada arriba (no centrada): al cambiar de idioma los textos cambian de largo y, si
       // estuviera centrada, la ventana saltaría al recentrarse. Así solo crece hacia abajo.
       position: 'top',

@@ -131,10 +131,121 @@ function rejillaChoques(mallas) {
   return celdas;
 }
 
-// Árboles sencillos para que se sienta el campus. Van en el pasto, lejos de edificios,
+// Copa detallada (calidad media y alta): ramas y racimos de hojas puestas una por una.
+// Todo va en una sola geometría con color por vértice, así cada variante es un solo
+// InstancedMesh (una llamada de dibujo para cientos de árboles). El origen es el pie del
+// árbol; el tronco (cilindro de 3.2 m) lo sigue poniendo crearEntorno y es lo único que choca.
+// hojas: cuántas hojas lleva cada árbol, aproximado (se reparten entre los racimos).
+function geometriaCopaDetallada(variante, hojas) {
+  const V = THREE.Vector3;
+  let s = 11 + variante * 97;
+  const azar = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const entre = (a, b) => a + azar() * (b - a);
+
+  const pos = [], nor = [], col = [];
+  const PALETAS = [[0x2f6b26, 0x3d7d2c, 0x4a8f32], [0x285c22, 0x356f28, 0x3f7f30], [0x3a7a2a, 0x4b8c34, 0x5b9a3a]];
+  const verdes = PALETAS[variante % 3].map((h) => new THREE.Color(h));
+  const madera = new THREE.Color(0x5a3a1f);
+  const nucleo = verdes[0].clone().multiplyScalar(0.45);
+  const centro = new V(0, 4.2, 0);           // centro aproximado de la copa (luz y sombra interna)
+
+  // Copia una geometría ya ubicada a los arreglos, con un solo color
+  function agregar(g, color) {
+    const plana = g.index ? g.toNonIndexed() : g;
+    const p = plana.attributes.position.array, n = plana.attributes.normal.array;
+    for (let i = 0; i < p.length; i += 3) {
+      pos.push(p[i], p[i + 1], p[i + 2]);
+      nor.push(n[i], n[i + 1], n[i + 2]);
+      col.push(color.r, color.g, color.b);
+    }
+    if (plana !== g) plana.dispose();
+    g.dispose();
+  }
+
+  const arriba = new V(0, 1, 0), q = new THREE.Quaternion(), m = new THREE.Matrix4(), uno = new V(1, 1, 1);
+  function rama(desde, hasta, r0, r1) {
+    const dir = new V().subVectors(hasta, desde);
+    const largo = dir.length();
+    const g = new THREE.CylinderGeometry(r1, r0, largo, 5, 1, true);
+    q.setFromUnitVectors(arriba, dir.normalize());
+    g.applyMatrix4(m.compose(new V().addVectors(desde, hasta).multiplyScalar(0.5), q, uno));
+    agregar(g, madera);
+  }
+
+  // Un racimo: un núcleo oscuro (para que no se vea el cielo a través) y hojas alrededor
+  const p = new V(), n = new V(), d = new V(), lado = new V(), afuera = new V();
+  const base = new V(), punta = new V(), medio = new V(), izq = new V(), der = new V();
+  const c = new THREE.Color();
+  const tri = (a, b, e) => {
+    for (const v of [a, b, e]) { pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b); }
+  };
+  function racimo(centroRacimo, cantidad, radio) {
+    agregar(new THREE.IcosahedronGeometry(radio * 0.55, 0).translate(centroRacimo.x, centroRacimo.y, centroRacimo.z), nucleo);
+    for (let k = 0; k < cantidad; k++) {
+      do p.set(entre(-1, 1), entre(-1, 1), entre(-1, 1)); while (p.lengthSq() > 1);
+      p.multiplyScalar(radio).add(centroRacimo);
+      afuera.subVectors(p, centro).normalize();
+      // La cara mira al cielo y hacia afuera de la copa, con algo de desorden
+      n.set(entre(-0.6, 0.6), 1, entre(-0.6, 0.6)).normalize().add(afuera).normalize();
+      // La hoja apunta hacia afuera y un poco caída, sobre su propio plano
+      d.set(afuera.x + entre(-0.8, 0.8), afuera.y * 0.3 - 0.3 + entre(-0.5, 0.5), afuera.z + entre(-0.8, 0.8));
+      d.addScaledVector(n, -d.dot(n));
+      if (d.lengthSq() < 1e-4) d.set(1, 0, 0).addScaledVector(n, -n.x);
+      d.normalize();
+      lado.crossVectors(n, d);
+      const largo = entre(0.34, 0.5), ancho = largo * entre(0.4, 0.5);
+      base.copy(p).addScaledVector(d, -largo / 2);
+      punta.copy(p).addScaledVector(d, largo / 2);
+      medio.copy(base).addScaledVector(d, largo * 0.4);
+      izq.copy(medio).addScaledVector(lado, -ancho / 2);
+      der.copy(medio).addScaledVector(lado, ancho / 2);
+      // Más clara por fuera y más oscura hacia adentro de la copa
+      const fuera = Math.min(1, p.distanceTo(centro) / 2.5);
+      c.copy(verdes[Math.floor(azar() * verdes.length)]).multiplyScalar((0.6 + 0.5 * fuera) * entre(0.9, 1.1));
+      tri(base, punta, der);
+      tri(base, izq, punta);
+    }
+  }
+
+  // Ramas: una guía al centro y 5 o 6 ramas principales con dos ramitas cada una;
+  // en la punta de cada una va un racimo de hojas
+  const puntas = [];
+  rama(new V(0, 2.9, 0), new V(0, 4.7, 0), 0.15, 0.06);
+  puntas.push(new V(0, 5.0, 0));
+  const principales = 5 + (variante % 2);
+  for (let i = 0; i < principales; i++) {
+    const az = (i / principales) * Math.PI * 2 + entre(-0.35, 0.35);
+    const el = entre(0.6, 1.05);
+    const desde = new V(0, entre(2.3, 3.0), 0);
+    const hasta = desde.clone().addScaledVector(
+      new V(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), entre(1.4, 2.0));
+    rama(desde, hasta, 0.11, 0.045);
+    puntas.push(hasta.clone().add(new V(0, 0.15, 0)));
+    for (const signo of [-1, 1]) {
+      const origen = desde.clone().lerp(hasta, entre(0.5, 0.75));
+      const az2 = az + signo * entre(0.5, 0.9), el2 = el + entre(-0.1, 0.35);
+      const fin = origen.clone().addScaledVector(
+        new V(Math.cos(az2) * Math.cos(el2), Math.sin(el2), Math.sin(az2) * Math.cos(el2)), entre(0.7, 1.1));
+      rama(origen, fin, 0.045, 0.02);
+      puntas.push(fin);
+    }
+  }
+  const porRacimo = Math.max(8, Math.round(hojas / puntas.length));
+  for (const t of puntas) racimo(t, porRacimo, 0.62);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+// Árboles para que se sienta el campus. Van en el pasto, lejos de edificios,
 // andenes, canchas y puntos de partida (evitar: posiciones donde no puede haber árboles).
-// maxArboles: según la calidad del 3D elegida en Configuraciones (configuraciones.js)
-function crearEntorno(scene, modelo, caja, obstaculos, evitar, maxArboles = 450) {
+// maxArboles y hojasPorArbol: según la calidad del 3D elegida en Configuraciones
+// (configuraciones.js). Con hojasPorArbol en 0 (calidad baja) la copa es un icosaedro.
+function crearEntorno(scene, modelo, caja, obstaculos, evitar, maxArboles = 450, hojasPorArbol = 0) {
   const centro = caja.getCenter(new THREE.Vector3());
   const tam = caja.getSize(new THREE.Vector3());
   const MARGEN = 30;
@@ -190,10 +301,16 @@ function crearEntorno(scene, modelo, caja, obstaculos, evitar, maxArboles = 450)
 
   // Árboles en instancias (pocas llamadas de dibujo aunque sean muchos)
   const MAX = maxArboles;   // el sendero agranda el mundo a ~300 x 430 m: 450 lo llenan (calidad media)
-  const matCopas = [0x2f6b26, 0x3d7d2c, 0x285c22].map((c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
   const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 3.2, 7),
     new THREE.MeshLambertMaterial({ color: 0x5a3a1f }), MAX);
-  const copas = matCopas.map((m) => new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2, 0), m, MAX));
+  // Tres variantes de copa. Detallada: hojas de dos caras con su color propio (vertexColors).
+  const detallado = hojasPorArbol > 0;
+  const matHojas = detallado ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : null;
+  const copas = [0x2f6b26, 0x3d7d2c, 0x285c22].map((color, i) => (detallado
+    ? new THREE.InstancedMesh(geometriaCopaDetallada(i, hojasPorArbol), matHojas, MAX)
+    : new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2, 0),
+      new THREE.MeshLambertMaterial({ color, flatShading: true }), MAX)));
+  const altoCopa = detallado ? 0 : 4.2;   // la detallada ya trae su altura desde el pie
   const cuenta = [0, 0, 0];
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), esc = new THREE.Vector3(), eje = new THREE.Vector3(0, 1, 0);
   let semilla = 7, puestos = 0;
@@ -206,7 +323,7 @@ function crearEntorno(scene, modelo, caja, obstaculos, evitar, maxArboles = 450)
     esc.setScalar(escala);
     troncos.setMatrixAt(puestos, mat.compose(v.set(x, 1.6 * escala, z), q.identity(), esc));
     const c = puestos % 3;
-    copas[c].setMatrixAt(cuenta[c]++, mat.compose(v.set(x, 4.2 * escala, z), q.setFromAxisAngle(eje, azar() * 3), esc));
+    copas[c].setMatrixAt(cuenta[c]++, mat.compose(v.set(x, altoCopa * escala, z), q.setFromAxisAngle(eje, azar() * 3), esc));
     puestos++;
   }
   troncos.count = puestos;
@@ -470,7 +587,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
 
     // Calidad del 3D (menú → Configuraciones). Sin configuraciones.js queda como antes (media).
     const ajustes = window.configuracion?.ajustes3d?.()
-      || { resolucion: 1.5, suavizado: true, arboles: 450, energia: 'default' };
+      || { resolucion: 1.5, suavizado: true, arboles: 450, hojas: 320, energia: 'default' };
     renderer = new THREE.WebGLRenderer({ antialias: ajustes.suavizado, powerPreference: ajustes.energia });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, ajustes.resolucion));
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -484,7 +601,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
     sol.position.set(20, 30, 15);
     scene.add(sol);
 
-    // Calidad Alta: cielo con degradado y neblina (recorrido-cielo.js)
+    // Calidad Alta: neblina (recorrido-cielo.js)
     let cielo = null;
     if (ajustes.cielo) {
       try {
@@ -504,7 +621,7 @@ async function abrirRecorrido({ src = MUNDO, nombre, inicio, modo = 'caminar' } 
     const caja = new THREE.Box3().setFromObject(gltf.scene);
     const partidas = [];
     gltf.scene.traverse((o) => { if (o.name.startsWith('inicio')) partidas.push(o.getWorldPosition(new THREE.Vector3())); });
-    crearEntorno(scene, gltf.scene, caja, obstaculos, partidas, ajustes.arboles);
+    crearEntorno(scene, gltf.scene, caja, obstaculos, partidas, ajustes.arboles, ajustes.hojas || 0);
     // El modelo va a la rejilla de choques; los troncos (instancias) se revisan siempre
     const celdasChoque = rejillaChoques(obstaculos.filter((o) => !o.isInstancedMesh));
     const siempre = obstaculos.filter((o) => o.isInstancedMesh);
