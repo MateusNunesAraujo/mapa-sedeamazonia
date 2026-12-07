@@ -830,6 +830,19 @@
       <!-- Cargando (mientras se habla con Firebase) -->
       <div class="cuenta-cargando" id="cuentaCargando" hidden><span class="cuenta-spinner"></span><span>Un momento…</span></div>
     </div>
+
+    <!-- Ilustración bajo el login: escena del campus con el holograma del mapa animado (solo CSS).
+         Se oculta en las vistas con sesión (perfil, completar); ver .cuenta-pantalla[data-vista] en index.css -->
+    <div class="cuenta-escena" aria-hidden="true">
+      <div class="cuenta-escena-marco">
+        <!-- Relleno verde detrás de la imagen: tapa los huecos transparentes entre edificios y árboles -->
+        <div class="cuenta-escena-relleno"></div>
+        <img src="/static/img/holograma_aviamaz/escena_sin_holograma.png" alt="" class="cuenta-escena-fondo">
+        <div class="cuenta-holograma">
+          <img src="/static/img/holograma_aviamaz/holograma.png" alt="">
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- PRUEBA glosario AR (paso 1) -->
@@ -884,7 +897,7 @@
   <!-- Recorrido a pie en primera persona (three.js se carga solo al abrirlo) -->
   <script src="/static/js/recorrido.js?v=25" type="module"></script>
   <!-- Mi jardín (three.js se carga solo al abrirlo) -->
-  <script src="/static/js/jardin.js?v=50" type="module"></script>
+  <script src="/static/js/jardin.js?v=52" type="module"></script>
   <!-- Cuentas de usuario con Firebase Authentication y Firestore (plugins nativos; opcional y sin bloquear) -->
   <!-- Respaldo del progreso en Firestore (progreso/{uid}); solo con sesión, sin bloquear -->
   <script src="/static/js/sincronizacion.js?v=2"></script>
