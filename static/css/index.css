@@ -4437,6 +4437,17 @@
   border-radius: 16px;
   background: #f7fbf8;
 }
+/* Rareza del árbol (jardin-ui.js → rarezaArbol): un color que se desvanece desde la esquina superior izquierda */
+.lista-arbol[class*="lista-arbol--"] {
+  background: radial-gradient(circle at 0 0, var(--rareza-tinte) 0%, transparent 70%) #f7fbf8;
+  border: 1px solid var(--rareza-borde);
+}
+.lista-arbol--comun { --rareza-tinte: rgba(140, 160, 146, 0.30); --rareza-borde: #e3ebe5; }
+.lista-arbol--rara { --rareza-tinte: rgba(96, 165, 250, 0.38); --rareza-borde: #cfe1fb; }
+.lista-arbol--epica { --rareza-tinte: rgba(168, 102, 240, 0.36); --rareza-borde: #e2d2f7; }
+.lista-arbol--legendaria { --rareza-tinte: rgba(245, 180, 30, 0.45); --rareza-borde: #f6e2a6; }
+.lista-arbol--exclusiva { --rareza-tinte: rgba(236, 72, 120, 0.36); --rareza-borde: #f6d0dc; }
+.lista-arbol-rareza { display: inline-block; margin-right: 6px; font-size: 9.5px; padding: 1px 7px; font-style: normal; vertical-align: 1px; }
 .lista-arbol-icono {
   flex-shrink: 0;
   width: 40px;

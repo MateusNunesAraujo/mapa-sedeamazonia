@@ -86,6 +86,9 @@ function estadoInicial(ahora = Date.now()) {
     sobres: { abiertos: 0, ultimoArbolNuevo: -1 }, // sobres abiertos y en cuál salió el último árbol nuevo (-1: nunca)
     copias: {},       // copias extra de cada árbol ganadas en los sobres: { "<codigoQR>": cantidad } (ver idCopia)
     iniciales: false, // true cuando ya recibió las monedas iniciales (tienda-jardin.json → monedas_iniciales)
+    // Cuántas monedas iniciales recibió { plata, oro }, para no restar de más al combinar progresos
+    // (sincronizacion.js). null en los progresos de antes de guardarlo: esos recibieron 10 y 5.
+    inicialesRecibidas: null,
     // Animales desbloqueados (data/animales.json, animales-jardin.js): desde = cuándo se desbloqueó (ms),
     // jugo = último juego con premio (ms), dias = días distintos en que se jugó, ultimoDia = 'AAAA-MM-DD'
     animales: {},
@@ -122,6 +125,10 @@ export function cargarEstado() {
 
   // Los progresos guardados antes de existir las monedas iniciales ya habían empezado: no se les dan
   estado.iniciales = typeof datos.iniciales === 'boolean' ? datos.iniciales : true;
+  const recibidas = datos.inicialesRecibidas;
+  if (recibidas && typeof recibidas === 'object') {
+    estado.inicialesRecibidas = { plata: enteroPositivo(recibidas.plata), oro: enteroPositivo(recibidas.oro) };
+  }
   estado.monedas.plata = enteroPositivo(datos.monedas?.plata);
   estado.monedas.oro = enteroPositivo(datos.monedas?.oro);
   // Parcelas compradas: celdas después de las iniciales, cada una libre y pegada a una anterior
@@ -242,9 +249,12 @@ export function guardarEstado(estado) {
  */
 export function darMonedasIniciales(estado, monedas) {
   if (estado.iniciales) return false;
-  estado.monedas.plata += enteroPositivo(monedas?.plata);
-  estado.monedas.oro += enteroPositivo(monedas?.oro);
+  const plata = enteroPositivo(monedas?.plata);
+  const oro = enteroPositivo(monedas?.oro);
+  estado.monedas.plata += plata;
+  estado.monedas.oro += oro;
   estado.iniciales = true;
+  estado.inicialesRecibidas = { plata, oro };
   guardarEstado(estado);
   return true;
 }

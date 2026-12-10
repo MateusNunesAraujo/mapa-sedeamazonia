@@ -30,7 +30,7 @@
  *   desbloquear(id)   lo desbloquea ya (sin cumplir la condición) y llega caminando: CAMBIA EL PROGRESO
  *   jugarYa(id)       hace que quiera jugar ahora: CAMBIA EL PROGRESO
  */
-import { desbloquearAnimal, esperaParaJugar, jugarConAnimal } from './jardin-estado.js?v=18';
+import { desbloquearAnimal, esperaParaJugar, jugarConAnimal } from './jardin-estado.js?v=19';
 import { crearCara } from './cara-animal.js?v=3';
 
 const RUTA_DATOS = '/data/animales.json';

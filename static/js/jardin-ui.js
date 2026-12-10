@@ -7,8 +7,8 @@ import {
   parcelaDe, parcelasLibres, celdasParaAmpliar, abrirSobre, comprarEspacioRegadera, puedeAmpliarRegadera,
   desbloquearAccesorioQR, accesorioCanjeadoQR, cargarEstado, accesorioEn, ponerAccesorio, quitarAccesorio,
   elegirPregunta, responderPregunta, PREGUNTA, abrirCaja, idCopia,
-} from './jardin-estado.js?v=18';
-import { cargarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=10';
+} from './jardin-estado.js?v=19';
+import { cargarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=11';
 
 // Preguntas del botón "?": data/preguntas-jardin.json
 const RUTA_PREGUNTAS = '/data/preguntas-jardin.json';
@@ -46,6 +46,8 @@ const precioValido = (p) => p && (p.moneda === 'plata' || p.moneda === 'oro') &&
 
 // Rarezas de los accesorios (misma clave que `rareza` en tienda-jardin.json), de menor a mayor
 const RAREZA = { comun: 'Común', rara: 'Raro', epica: 'Épico', legendaria: 'Legendario', exclusiva: 'Exclusivo' };
+// Rareza de un árbol: `info_juego.rareza` de plantas.json; los exclusivos de la caja sin rareza cuentan como exclusivos
+const rarezaArbol = (arbol) => (arbol?.info_juego?.rareza in RAREZA ? arbol.info_juego.rareza : arbol?.exclusivo ? 'exclusiva' : 'comun');
 const CARPETA_SOBRES = '/static/iconos/sobres/';
 // Súbelo cada vez que cambies una imagen o animación de los sobres sin cambiarle el nombre
 const VERSION_SOBRES = 2;
@@ -293,7 +295,7 @@ function htmlRevelacion(sobre, premio, arbol, copias = 1) {
   } else {
     imagen = ICONOS.arboles;
     nombre = arbol?.nombre || premio.codigo;
-    rareza = arbol?.info_juego?.rareza in RAREZA ? arbol.info_juego.rareza : arbol?.exclusivo ? 'exclusiva' : 'comun';
+    rareza = rarezaArbol(arbol);
     etiqueta = premio.nuevo ? '¡Árbol nuevo!' : `Copia · tienes ${copias}`;
     detalle = premio.nuevo
       ? 'Desbloqueado: búscalo en "Árboles" para plantarlo.'
@@ -480,12 +482,14 @@ function htmlListaArboles(arboles, { estado, parcelaDestino }) {
           </div>
           ${total > 1 ? `<span class="lista-arbol-contador"><strong>×${total}</strong> ${contador}</span>` : ''}
         </div>`;
+      // La rareza tiñe la tarjeta desde la esquina (CSS .lista-arbol--<rareza>)
+      const rareza = rarezaArbol(p);
       return `
-      <li class="lista-arbol">
+      <li class="lista-arbol lista-arbol--${rareza}">
         <span class="lista-arbol-icono" aria-hidden="true">${ICONOS.arboles}</span>
         <span class="lista-arbol-texto">
           <strong>${escapar(p.nombre)}</strong>
-          <em>${escapar(p.especie || p.nombre_cientifico || '')}${p.exclusivo ? ' · <span class="lista-arbol-exclusivo">Exclusivo</span>' : ''}</em>
+          <em><span class="caja-rareza caja-rareza--${rareza} lista-arbol-rareza">${RAREZA[rareza]}</span>${escapar(p.especie || p.nombre_cientifico || '')}${p.exclusivo && rareza !== 'exclusiva' ? ' · <span class="lista-arbol-exclusivo">Exclusivo</span>' : ''}</em>
         </span>
         ${accion}
       </li>`;

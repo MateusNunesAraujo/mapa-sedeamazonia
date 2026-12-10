@@ -181,11 +181,13 @@
   }
 
   // ---------- Combinar ----------
-  let monedasIniciales = null; // de data/tienda-jardin.json, para no regalarlas dos veces al combinar
-  fetch('/data/tienda-jardin.json')
-    .then((r) => r.json())
-    .then((d) => { monedasIniciales = { plata: entero(d?.monedas_iniciales?.plata), oro: entero(d?.monedas_iniciales?.oro) }; })
-    .catch(() => { /* sin catálogo: no se descuenta nada */ });
+  // Monedas iniciales que recibió cada progreso (jardin.inicialesRecibidas). Los guardados antes de
+  // existir ese campo recibieron 10 de plata y 5 de oro, el único valor que tuvo tienda-jardin.json entonces.
+  const INICIALES_ANTIGUAS = { plata: 10, oro: 5 };
+  const inicialesDe = (jardin) => {
+    const r = jardin?.inicialesRecibidas;
+    return r && typeof r === 'object' ? { plata: entero(r.plata), oro: entero(r.oro) } : INICIALES_ANTIGUAS;
+  };
 
   /** Cuántas unidades se tienen de cada accesorio (sin colocar + colocadas) */
   function accesoriosPoseidos(jardin) {
@@ -231,10 +233,13 @@
 
     // Monedas
     if (sinCuenta) {
-      const dobles = local.jardin?.iniciales && nube.jardin?.iniciales && monedasIniciales;
+      // Si los dos recibieron monedas iniciales, se resta la parte repetida: lo menor que recibió cada uno
+      const dobles = local.jardin?.iniciales && nube.jardin?.iniciales;
+      const il = inicialesDe(local.jardin);
+      const iN = inicialesDe(nube.jardin);
       r.monedas = {
-        plata: Math.max(0, entero(local.monedas?.plata) + entero(nube.monedas?.plata) - (dobles ? monedasIniciales.plata : 0)),
-        oro: Math.max(0, entero(local.monedas?.oro) + entero(nube.monedas?.oro) - (dobles ? monedasIniciales.oro : 0)),
+        plata: Math.max(0, entero(local.monedas?.plata) + entero(nube.monedas?.plata) - (dobles ? Math.min(il.plata, iN.plata) : 0)),
+        oro: Math.max(0, entero(local.monedas?.oro) + entero(nube.monedas?.oro) - (dobles ? Math.min(il.oro, iN.oro) : 0)),
       };
     } else {
       r.monedas = { plata: entero(reciente.monedas?.plata), oro: entero(reciente.monedas?.oro) };
@@ -248,6 +253,14 @@
       const otro = jr ? ja : null;
       if (otro) {
         j.iniciales = !!(jr?.iniciales || ja?.iniciales);
+        // Tras combinar queda un solo juego de monedas iniciales: el mayor de los dos
+        if (jr?.iniciales && ja?.iniciales) {
+          const a = inicialesDe(jr);
+          const b = inicialesDe(ja);
+          j.inicialesRecibidas = { plata: Math.max(a.plata, b.plata), oro: Math.max(a.oro, b.oro) };
+        } else if (j.iniciales) {
+          j.inicialesRecibidas = (jr?.iniciales ? jr : ja).inicialesRecibidas ?? null;
+        }
         j.exclusivos = union(jr?.exclusivos, ja?.exclusivos);
         j.desbloqueosQR = union(jr?.desbloqueosQR, ja?.desbloqueosQR);
         j.preguntas = { ...(j.preguntas || {}), respondidas: union(jr?.preguntas?.respondidas, ja?.preguntas?.respondidas) };

@@ -1,6 +1,6 @@
 {
   "nota": "Catálogo de la tienda del jardín. Los accesorios ya no se compran: salen en los sobres (o con su código QR). rareza: comun, rara, epica, legendaria o exclusiva. Formato en static/img/accesorios/README.md",
-  "monedas_iniciales": { "plata": 10, "oro": 5 },
+  "monedas_iniciales": { "plata": 25, "oro": 10 },
   "parcela": {
     "precio": { "moneda": "oro", "valor": 5 }
   },

@@ -5,7 +5,7 @@
   "animales": [
     {
       "id": "abby",
-      "desbloqueado": true,
+      "desbloqueado": false,
       "nombre": "Abby",
       "descripcion": "La mascota de AVIAMAZ: una jaguarcita con un brote en la cabeza.",
       "imagen": "abby.png",
@@ -44,7 +44,7 @@
     },
     {
       "id": "guara",
-      "desbloqueado": true,
+      "desbloqueado": false,
       "nombre": "Guara",
       "descripcion": "Una guara de la selva amazónica, curiosa y siempre buscando semillas.",
       "imagen": "guara.png",
@@ -56,7 +56,7 @@
         "reposo": "fox_mon_xiaohuli_01_idle1",
         "feliz": "cat_sajiao"
       },
-      "condicion": { "tipo": "arboles_plantados", "rarezas": ["comun"], "cantidad": 9 },
+      "condicion": { "tipo": "arboles_plantados", "rarezas": ["comun"], "cantidad": 6 },
       "condicion_texto": "Planta 9 árboles comunes en tu jardín",
       "premio": { "plata": 3, "oro": 0 },
       "cada_min": 30,
@@ -88,7 +88,7 @@
     },
     {
       "id": "negrito",
-      "desbloqueado": true,
+      "desbloqueado": false,
       "nombre": "Negrito",
       "descripcion": "Un perrito mayor, tranquilo y algo cansado.",
       "imagen": "negrito.png",
@@ -102,7 +102,7 @@
         "reposo": "dog_idle1",
         "feliz": "dog_beifumo"
       },
-      "condicion": { "tipo": "arboles_plantados", "rarezas": ["rara"], "cantidad": 5 },
+      "condicion": { "tipo": "arboles_plantados", "rarezas": ["rara"], "cantidad": 3 },
       "condicion_texto": "Planta 5 árboles raros en tu jardín",
       "premio": { "plata": 5, "oro": 0 },
       "cada_min": 30,
@@ -132,7 +132,7 @@
     },
     {
       "id": "ardita",
-      "desbloqueado": true,
+      "desbloqueado": false,
       "nombre": "Ardita",
       "descripcion": "Una ardilla inquieta que nunca se queda quieta.",
       "imagen": "ardita.png",

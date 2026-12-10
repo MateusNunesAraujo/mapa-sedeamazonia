@@ -14,17 +14,17 @@
  * animados; con "reducir movimiento" activado en el sistema, los árboles quedan quietos.
  * three.js se carga únicamente al abrir el jardín.
  */
-import { montarInterfazJuego, arbolesDelUsuario, cargarCatalogo, cargarCaja } from './jardin-ui.js?v=36';
+import { montarInterfazJuego, arbolesDelUsuario, cargarCatalogo, cargarCaja } from './jardin-ui.js?v=38';
 import { pedirPermisoAvisos, cancelarAvisoSed, programarAvisoSed, alTocarAviso } from './jardin-notificaciones.js?v=1';
 import { transicionJardin } from './transicion-jardin.js?v=3';
 import { montarVisita } from './jardin-visita.js?v=1';
-import { montarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=10';
+import { montarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=11';
 import {
   cargarEstado, arbolEn, plantar, parcelaDe, parcelasLibres, quitarDesconocidos,
   moverArbol, regar, estadoRegadera, estaMojado, tieneSed, asegurarSed, accesoriosDe, tocaLlover, llover, tocaPregunta, PREGUNTA,
   celdasParaAmpliar, comprarParcela, CUADRICULA_INICIAL, guardarEstado, tocaCaja, codigoBase, darMonedasIniciales,
   celdasIniciales, PARCELAS_MAX,
-} from './jardin-estado.js?v=18';
+} from './jardin-estado.js?v=19';
 
 // Distribución del jardín
 const { filas: FILAS, columnas: COLUMNAS } = CUADRICULA_INICIAL; // cuadrícula inicial, centrada en el origen
