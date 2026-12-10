@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/leaflet/leaflet.css" />
   <!-- Offline: Geoman local -->
   <link rel="stylesheet" href="/static/geoman/leaflet-geoman.css" />
-  <link rel="stylesheet" href="/static/css/index.css?v=70" />
+  <link rel="stylesheet" href="/static/css/index.css?v=74" />
   <!-- Icono de la pestaña -->
   <link rel="icon" type="image/png" href="/static/iconos/imagen_escudo_decorado.png" />
 </head>
@@ -757,6 +757,12 @@
             <strong class="cuenta-stat-numero" id="cuentaStatAlbum">0</strong>
             <span class="cuenta-stat-texto" id="cuentaStatAlbumTexto">Árboles en tu álbum</span>
           </div>
+          <div class="cuenta-stat">
+            <!-- Silueta de Abby (animales desbloqueados del jardín: jardinEstado.animales) -->
+            <span class="cuenta-stat-icono cuenta-stat-icono--animales" aria-hidden="true"></span>
+            <strong class="cuenta-stat-numero" id="cuentaStatAnimales">0</strong>
+            <span class="cuenta-stat-texto">Animales en tu jardín</span>
+          </div>
         </div>
 
         <!-- Logros ganados (logros.js → window.logros.desbloqueados, que pinta cuenta.js) -->
@@ -892,19 +898,21 @@
   <!-- Recorrido a pie en primera persona (three.js se carga solo al abrirlo) -->
   <script src="/static/js/recorrido.js?v=20" type="module"></script>
   <!-- Mi jardín (three.js se carga solo al abrirlo) -->
-  <script src="/static/js/jardin.js?v=52" type="module"></script>
+  <script src="/static/js/jardin.js?v=65" type="module"></script>
   <!-- Cuentas de usuario con Firebase Authentication y Firestore (plugins nativos; opcional y sin bloquear) -->
   <!-- Respaldo del progreso en Firestore (progreso/{uid}); solo con sesión, sin bloquear -->
-  <script src="/static/js/sincronizacion.js?v=2"></script>
+  <script src="/static/js/sincronizacion.js?v=3"></script>
   <!-- Copia pública del jardín (jardines/{uid}): visitas desde la pestaña Social y "me gusta" -->
   <script src="/static/js/jardin-publico.js?v=4"></script>
-  <script src="/static/js/cuenta.js?v=8"></script>
+  <script src="/static/js/cuenta.js?v=9"></script>
   <!-- Actividad de la comunidad (actividad/{id} en Firestore) y reacciones: pestaña Social; solo con cuenta -->
   <script src="/static/js/actividad.js?v=4"></script>
   <!-- Notificaciones push de Firebase (solo en la app Android; arranca en 'load' sin bloquear) -->
   <!-- Panel "Novedades del Campus" (avisos push guardados en el celular) -->
-  <script src="/static/js/novedades.js?v=5"></script>
-  <script src="/static/js/notificaciones.js?v=6"></script>
+  <!-- Aviso de nueva versión (config/actualizacion en Firestore; solo en la app, una lectura por arranque) -->
+  <script src="/static/js/actualizacion.js?v=1"></script>
+  <script src="/static/js/novedades.js?v=6"></script>
+  <script src="/static/js/notificaciones.js?v=7"></script>
 
   <!-- Input invisible para captura con cámara o archivo -->
   <input type="file" id="treeCameraInput" accept="image/*" capture="environment" style="display:none;">

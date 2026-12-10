@@ -10,9 +10,16 @@
 //                     con reacciones { uid: 'corazon' | 'planta' | 'asombro' | 'aplauso' }.
 // jardines/{uid}      copia pública del jardín (jardin-publico.js): jardin, stats, logros, publico y
 //                     likes { uid: true }. Sin monedas, inventario ni nada privado.
+// config/{doc}        configuración que se edita a mano en la consola (p. ej. config/actualizacion,
+//                     el aviso de nueva versión de actualizacion.js). La leen todos, incluso sin cuenta.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    // Configuración pública (actualizacion.js): solo lectura; se edita desde la consola de Firebase
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /users/{uid} {
       allow read: if request.auth != null;
       // actividadPublica: interruptor "Mostrar mi actividad en la comunidad" (opcional, booleano)

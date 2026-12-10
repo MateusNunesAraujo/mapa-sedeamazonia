@@ -8,7 +8,8 @@
  *  - aviamaz_fcmToken: token del dispositivo (para enviar mensajes de prueba desde la consola).
  *  - aviamaz_pushRechazado: '1' si el usuario dijo que no; entonces no se vuelve a preguntar.
  *
- * Si el mensaje trae data.seccion = 'mapa' | 'jardin' | 'album', al tocarlo se abre esa sección.
+ * Si el mensaje trae data.seccion = 'mapa' | 'jardin' | 'album', al tocarlo se abre esa sección;
+ * con 'actualizacion' se abre el anuncio de la nueva versión (actualizacion.js).
  * Cada aviso se guarda en el panel "Novedades del Campus" (novedades.js, clave aviamaz_novedades).
  */
 (function () {
@@ -198,6 +199,8 @@
       await new Promise((ok) => setTimeout(ok, ESPERA_PREGUNTA_MS));
       // Si está abierta la pantalla de cuenta (cuenta.js), se pregunta cuando se cierre
       try { await window.cuenta?.esperarCierre?.(); } catch { /* sin cuentas: se sigue */ }
+      // Ni encima del anuncio de nueva versión (actualizacion.js)
+      try { await window.actualizacion?.esperarCierre?.(); } catch { /* sin anuncio: se sigue */ }
       const acepta = await preguntarAntes();
       if (acepta === null) return;
       if (!acepta) { guardar(CLAVE_RECHAZO, '1'); return; }

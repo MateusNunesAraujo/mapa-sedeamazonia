@@ -34,3 +34,7 @@ ios/
 
 # Planos pesados (más de 50 MB): se guardan fuera de Git
 docs/planos/Anexo 1 - Arquitectura (1).pdf
+
+# Modelos originales de Meshy (texturas de 4096 px, ~25 MB): fuente para volver a comprimirlos.
+# La app usa las copias comprimidas de static/modelos/mascota/
+docs/modelos-originales/

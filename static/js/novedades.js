@@ -32,7 +32,8 @@
     arbol: { grupo: 'social', imagen: ICONOS + 'album_color.svg' },   // escaneo de un árbol
     logro: { grupo: 'social', emoji: '🏆' },                          // logro desbloqueado
   };
-  const SECCIONES = ['mapa', 'jardin', 'album'];
+  // 'actualizacion' abre el anuncio de la nueva versión (actualizacion.js)
+  const SECCIONES = ['mapa', 'jardin', 'album', 'actualizacion'];
 
   // Pestaña activa del panel (se mantiene mientras la app sigue abierta)
   let filtro = 'general';
@@ -140,6 +141,10 @@
           break;
         case 'mapa':
           window.albumHandler?.closeAlbum?.();
+          break;
+        case 'actualizacion':
+          // Lo pidió la persona: se muestra aunque antes haya tocado "Más tarde"
+          window.actualizacion?.mostrar?.({ forzar: true });
           break;
       }
     } catch (err) {

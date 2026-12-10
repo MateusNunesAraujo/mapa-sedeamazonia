@@ -14,16 +14,17 @@
  * animados; con "reducir movimiento" activado en el sistema, los árboles quedan quietos.
  * three.js se carga únicamente al abrir el jardín.
  */
-import { montarInterfazJuego, arbolesDelUsuario, cargarCatalogo, cargarCaja } from './jardin-ui.js?v=26';
+import { montarInterfazJuego, arbolesDelUsuario, cargarCatalogo, cargarCaja } from './jardin-ui.js?v=36';
 import { pedirPermisoAvisos, cancelarAvisoSed, programarAvisoSed, alTocarAviso } from './jardin-notificaciones.js?v=1';
 import { transicionJardin } from './transicion-jardin.js?v=3';
 import { montarVisita } from './jardin-visita.js?v=1';
+import { montarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=10';
 import {
   cargarEstado, arbolEn, plantar, parcelaDe, parcelasLibres, quitarDesconocidos,
   moverArbol, regar, estadoRegadera, estaMojado, tieneSed, asegurarSed, accesoriosDe, tocaLlover, llover, tocaPregunta, PREGUNTA,
   celdasParaAmpliar, comprarParcela, CUADRICULA_INICIAL, guardarEstado, tocaCaja, codigoBase, darMonedasIniciales,
   celdasIniciales, PARCELAS_MAX,
-} from './jardin-estado.js?v=17';
+} from './jardin-estado.js?v=18';
 
 // Distribución del jardín
 const { filas: FILAS, columnas: COLUMNAS } = CUADRICULA_INICIAL; // cuadrícula inicial, centrada en el origen
@@ -145,6 +146,7 @@ function crearInterfaz(visita = null) {
         <span class="jardin-observar-rareza caja-rareza" hidden></span>
         <strong class="jardin-observar-nombre"></strong>
         <p class="jardin-observar-descripcion" hidden></p>
+        <div class="jardin-observar-animaciones" role="group" aria-label="Animaciones" hidden></div>
         <span class="solo-tactil">Arrastra para girar · Pellizca para acercar</span>
         <span class="solo-pc">Arrastra para girar · Rueda para acercar</span>
       </div>
@@ -544,6 +546,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
   let ui = null; // interfaz 2D (jardin-ui.js): monedas, herramientas y paneles
   let uiVisita = null; // modo visita (jardin-visita.js): perfil y "me gusta"
   let estadoAbierto = null; // progreso cargado; al salir se programa con él el aviso de sed (nunca en visita)
+  let animales = null; // animales coleccionables (animales-jardin.js); nunca en visita
   const recursosSueltos = []; // geometrías y materiales que no siempre están en la escena
   const quitarEventos = [];
   const escuchar = (objetivo, tipo, fn, opciones) => {
@@ -554,6 +557,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
   const cerrar = () => {
     if (cerrado) return;
     cerrado = true;
+    animales?.detener(); // animales-jardin.js: sin mezcladores, temporizadores ni modelos en memoria
     quitarEventos.forEach((quitar) => quitar());
     if (estadoAbierto) {
       // Un solo aviso de "tienen sed" para cuando el usuario no esté en el jardín (solo en la app)
@@ -761,7 +765,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
     // Cámara para observar un árbol de cerca; mientras se observa, es la que dibuja la escena
     const camaraCerca = new THREE.PerspectiveCamera(OBSERVAR.fov, window.innerWidth / window.innerHeight, 0.1, 200);
     let camaraActiva = camara;
-    let observando = null; // { indice, centro, azimut, elevacion, distancia }
+    let observando = null; // { indice (árbol) o animal (id), centro, azimut, elevacion, distancia }
 
     // Tamaño de la vista para que todo el jardín quepa en pantalla (vertical u horizontal)
     function ajustarVista() {
@@ -1426,7 +1430,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
       return textura;
     }
     let mapaCorazon = null;
-    function efectoCorazon(x, z) {
+    function efectoCorazon(x, z, alto = ALTO_ARBOL + 0.9) {
       if (!mapaCorazon) { mapaCorazon = texturaCorazon(); recursosSueltos.push(mapaCorazon); }
       // Un corazón grande y dos pequeños que salen un poco después, a los lados
       const corazones = [
@@ -1438,7 +1442,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
         const sprite = new THREE.Sprite(material);
         sprite.renderOrder = 11;
         sprite.visible = false;
-        sprite.position.set(x + c.dx, ALTO_ARBOL + 0.9, z + c.dz);
+        sprite.position.set(x + c.dx, alto, z + c.dz);
         scene.add(sprite);
         return { ...c, sprite, material };
       });
@@ -1454,7 +1458,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
           vivos++;
           c.sprite.visible = true;
           const subida = 1 - Math.pow(1 - u, 2);
-          c.sprite.position.y = ALTO_ARBOL + 0.9 + subida * 2.2;
+          c.sprite.position.y = alto + subida * 2.2;
           c.sprite.position.x = x + c.dx + Math.sin(u * Math.PI * 2 + c.retraso * 7) * 0.15;
           const latido = 1 + 0.12 * Math.sin(u * Math.PI * 6);
           c.sprite.scale.setScalar(c.escala * Math.min(1, u / 0.15) * latido);
@@ -1510,7 +1514,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
     // Moneda que sale del árbol girando y se desvanece
     const geoMoneda = new THREE.CylinderGeometry(0.7, 0.7, 0.14, 28);
     recursosSueltos.push(geoMoneda);
-    function efectoMoneda(x, z, tipo) {
+    function efectoMoneda(x, z, tipo, alturaInicial = ALTO_ARBOL + 0.6) {
       const oro = tipo === 'oro';
       const material = new THREE.MeshStandardMaterial({
         color: oro ? 0xf2b01e : 0xc9ced3,
@@ -1523,7 +1527,6 @@ async function abrirJardin(progreso = () => {}, visita = null) {
       moneda.rotation.x = Math.PI / 2; // de canto, mirando de frente
       const grupo = new THREE.Group();
       grupo.add(moneda);
-      const alturaInicial = ALTO_ARBOL + 0.6;
       grupo.position.set(x, alturaInicial, z);
       grupo.rotation.y = GIRO; // empieza con la cara hacia la cámara
       scene.add(grupo);
@@ -1823,6 +1826,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
       marcarParcela(indice);
       const planta = plantasPorCodigo.get(codigo);
       mostrarTarjeta(`¡Plantaste ${planta ? planta.nombre : 'un árbol'}!`, `Parcela ${indice + 1}`);
+      animales?.revisar(); // ¿ya cumple la condición de algún animal? (Abby: 3 árboles épicos plantados)
       // logros.js y actividad.js (el nombre sirve también para los árboles exclusivos, que no están en plantas.json)
       document.dispatchEvent(new CustomEvent('arbolPlantado', { detail: { codigoQR: codigo, indice, nombre: planta?.nombre || '' } }));
     }
@@ -1867,10 +1871,64 @@ async function abrirJardin(progreso = () => {}, visita = null) {
       const descripcion = observarCapa.querySelector('.jardin-observar-descripcion');
       descripcion.hidden = !info?.descripcion;
       descripcion.textContent = info?.descripcion || '';
+      observarCapa.querySelector('.jardin-observar-animaciones').hidden = true;
       observarCapa.hidden = false;
       raiz.classList.add('observando');
       ocultarAyuda();
       dibujar();
+    }
+
+    /**
+     * Observar un animal (Tienda › Colección › Animales): la cámara cercana lo sigue mientras pasea y el
+     * panel muestra un botón por animación para que la haga (animales-jardin.js → actuar)
+     */
+    function observarAnimal(id) {
+      const pos = animales?.posicion(id);
+      if (!pos) {
+        mostrarTarjeta('Aún no está en el jardín', 'Espera un momento a que llegue y vuelve a intentarlo');
+        return false;
+      }
+      ui?.soltarModo();
+      marcarParcela(null);
+      observando = {
+        animal: id,
+        centro: new THREE.Vector3(pos.x, pos.y, pos.z),
+        azimut: GIRO,
+        elevacion: OBSERVAR.elevacionInicial,
+        distancia: Math.max(OBSERVAR.distancia[0], pos.altura * 3.2), // más cerca que a un árbol: es pequeño
+      };
+      const seguimiento = observando;
+      camaraActiva = camaraCerca;
+      ubicarCamaraCerca();
+      // La cámara lo sigue en cada cuadro (ciclo de jardin.js) hasta que se deja de observar
+      agregarEfecto(() => {
+        if (observando !== seguimiento) return false;
+        const p = animales?.posicion(id);
+        if (!p) { salirObservar(); return false; }
+        seguimiento.centro.set(p.x, p.y, p.z);
+        ubicarCamaraCerca();
+        return true;
+      });
+      observarCapa.querySelector('.jardin-observar-nombre').textContent = pos.def.nombre;
+      const rareza = observarCapa.querySelector('.jardin-observar-rareza');
+      rareza.hidden = true;
+      const descripcion = observarCapa.querySelector('.jardin-observar-descripcion');
+      descripcion.hidden = false;
+      descripcion.textContent = `Da ${textoPremio(pos.def.premio)} cada ${textoIntervalo(pos.def.cadaMs)}. Toca una animación para verla:`;
+      const botones = observarCapa.querySelector('.jardin-observar-animaciones');
+      botones.replaceChildren(...animales.animaciones(id).map(({ papel, etiqueta }) => {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'jardin-observar-animacion';
+        boton.textContent = etiqueta;
+        boton.addEventListener('click', () => animales?.actuar(id, papel));
+        return boton;
+      }));
+      botones.hidden = !botones.children.length;
+      observarCapa.hidden = false;
+      raiz.classList.add('observando');
+      ocultarAyuda();
+      return true;
     }
 
     salirObservar = () => {
@@ -2040,6 +2098,7 @@ async function abrirJardin(progreso = () => {}, visita = null) {
     }
 
     function elegir(cx, cy) {
+      if (animales?.tocar(cx, cy)) return; // tocar un animal tiene prioridad sobre la parcela de atrás
       if (ui?.modo() === 'parcela') { elegirLugarParcela(cx, cy); return; }
       const indice = parcelaEn(cx, cy);
       if (indice === null) { marcarParcela(null); return; }
@@ -2172,6 +2231,8 @@ async function abrirJardin(progreso = () => {}, visita = null) {
         const indice = parcelaDe(estado, codigo);
         if (indice !== null) ponerArbol(indice);
       },
+      // "Observar" en Tienda › Colección › Animales: seguir al animal y ver sus animaciones
+      alObservarAnimal: (id) => observarAnimal(id),
       // "Observar" en "Mis árboles": ver ese árbol de cerca
       alObservarArbol: (codigo) => {
         const indice = parcelaDe(estado, codigo);
@@ -2235,6 +2296,36 @@ async function abrirJardin(progreso = () => {}, visita = null) {
       const esperaPregunta = setTimeout(() => ui?.mostrarBotonPregunta(), minimo + Math.random() * (maximo - minimo));
       quitarEventos.push(() => clearTimeout(esperaPregunta));
     }
+    // Animales coleccionables (animales-jardin.js): los desbloqueados aparecen después de la intro y de la
+    // caja sorpresa si salió; los que faltan se revisan ahora y cada vez que se planta. Solo en el jardín
+    // propio (el modo visita ya salió de abrirJardin más arriba)
+    animales = montarAnimales(scene, {
+      THREE, cargador, raiz, estado, reducirMovimiento,
+      camara: () => camaraActiva,
+      parcelas: () => jardin.parcelas,
+      limites: () => jardin.limites,
+      paso: PASO,
+      tamParcela: TAM_PARCELA,
+      sueloCamino: 0.06,
+      arboles: () => arbolesEnEscena,
+      plantaEn: (indice) => plantasPorCodigo.get(arbolEn(estado, indice)) || null,
+      rarezaDe: (codigo) => plantasPorCodigo.get(codigo)?.info_juego?.rareza || null,
+      agregarEfecto,
+      dibujar,
+      guardar: () => guardarEstado(estado),
+      // El premio ya se sumó al estado (jugarConAnimal): se muestra, se guarda y se sincroniza como las demás monedas
+      alJugar: (premio, x, z) => {
+        for (const tipo of ['plata', 'oro']) {
+          if (!premio[tipo]) continue;
+          ui?.actualizarMonedas(tipo);
+          efectoMoneda(x, z, tipo, 2.2);
+        }
+        guardarEstado(estado);
+      },
+      aviso: (titulo, texto) => mostrarTarjeta(titulo, texto),
+      corazones: (x, z, alto) => efectoCorazon(x, z, alto),
+    });
+    cajaCerrada.then(() => { if (!cerrado) animales.iniciar(); });
     // Expuesto solo para pruebas y depuración desde la consola
     raiz.jardin = {
       estado,
@@ -2269,10 +2360,15 @@ async function abrirJardin(progreso = () => {}, visita = null) {
         return true;
       },
       llover: iniciarLluvia,
+      animales: { // pruebas: info(), desbloquear(id) y jugarYa(id); las dos últimas cambian el progreso
+        info: () => animales?.info(),
+        desbloquear: (id) => animales?.desbloquear(id),
+        jugarYa: (id) => animales?.jugarYa(id),
+      },
       pregunta: () => ui?.mostrarBotonPregunta(),
       caja: async () => ui?.mostrarCaja(await cargarCaja()), // prueba: abre la caja aunque no toque
       observar: observarArbol,
-      observando: () => observando && { indice: observando.indice, distancia: +observando.distancia.toFixed(2) },
+      observando: () => observando && { indice: observando.indice, animal: observando.animal, distancia: +observando.distancia.toFixed(2) },
       tiempoAnimacion(indice) {
         const m = arbolesEnEscena.get(indice)?.userData.mezclador;
         return m ? +m.time.toFixed(3) : null;

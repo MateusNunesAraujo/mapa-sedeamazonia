@@ -9,7 +9,8 @@
  *   plantados: { "<índice de parcela>": "<codigoQR>" },
  *   regadera: { cargas, capacidad, desde: <ms> }, // riegos guardados, ranuras (litros) e inicio de la recarga en curso
  *   riegos: { "<codigoQR>": <fecha del último riego en ms> },  // solo para mostrar la tierra mojada
- *   sed: { "<codigoQR>": <ms> }        // desde cuándo cada árbol pide agua (burbuja); solo entonces se puede regar
+ *   sed: { "<codigoQR>": <ms> },       // desde cuándo cada árbol pide agua (burbuja); solo entonces se puede regar
+ *   animales: { "<id>": { desde, jugo, dias, ultimoDia } } // animales coleccionables (data/animales.json)
  * }
  *
  * Los árboles se identifican por su codigoQR (el mismo de desbloqueos, favoritos y fotos).
@@ -85,6 +86,9 @@ function estadoInicial(ahora = Date.now()) {
     sobres: { abiertos: 0, ultimoArbolNuevo: -1 }, // sobres abiertos y en cuál salió el último árbol nuevo (-1: nunca)
     copias: {},       // copias extra de cada árbol ganadas en los sobres: { "<codigoQR>": cantidad } (ver idCopia)
     iniciales: false, // true cuando ya recibió las monedas iniciales (tienda-jardin.json → monedas_iniciales)
+    // Animales desbloqueados (data/animales.json, animales-jardin.js): desde = cuándo se desbloqueó (ms),
+    // jugo = último juego con premio (ms), dias = días distintos en que se jugó, ultimoDia = 'AAAA-MM-DD'
+    animales: {},
   };
 }
 
@@ -190,6 +194,15 @@ export function cargarEstado() {
     if (typeof codigo === 'string' && codigo.trim() && !codigo.includes(SEPARADOR_COPIA) && enteroPositivo(cantidad) > 0) {
       estado.copias[codigo] = enteroPositivo(cantidad);
     }
+  }
+
+  // Animales: una vez desbloqueados no se pierden; fechas en el futuro (reloj cambiado) se corrigen
+  const ahora = Date.now();
+  for (const [id, a] of Object.entries(datos.animales || {})) {
+    if (typeof id !== 'string' || !id.trim() || !a || typeof a !== 'object') continue;
+    const desde = Number.isFinite(a.desde) && a.desde > 0 ? Math.min(a.desde, ahora) : ahora;
+    const jugo = Number.isFinite(a.jugo) && a.jugo > 0 ? Math.min(a.jugo, ahora) : desde;
+    estado.animales[id] = { desde, jugo, dias: enteroPositivo(a.dias), ultimoDia: typeof a.ultimoDia === 'string' ? a.ultimoDia : '' };
   }
 
   // Regadera: capacidad entre la inicial y el tope (los guardados viejos no la traen), cargas enteras
@@ -648,4 +661,42 @@ export function quitarDesconocidos(estado, codigosValidos) {
     }
   }
   if (cambio) guardarEstado(estado);
+}
+
+// --- Animales coleccionables (data/animales.json, animales-jardin.js) ---
+
+const diaLocal = (ms) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Desbloquea un animal (queda para siempre). Su primer juego llega un intervalo después. true si es nuevo */
+export function desbloquearAnimal(estado, id, ahora = Date.now()) {
+  if (estado.animales[id]) return false;
+  estado.animales[id] = { desde: ahora, jugo: ahora, dias: 0, ultimoDia: '' };
+  return true;
+}
+
+/** ms que faltan para que el animal quiera jugar (0 = ya quiere); null si no está desbloqueado */
+export function esperaParaJugar(estado, id, cadaMs, ahora = Date.now()) {
+  const a = estado.animales[id];
+  if (!a) return null;
+  return Math.max(0, a.jugo + cadaMs - ahora);
+}
+
+/**
+ * Juega con un animal que quiere jugar: suma su premio { plata, oro } a las monedas, reinicia la espera
+ * y cuenta el día. Devuelve { plata, oro, dias } o null si todavía no quería jugar. No guarda.
+ */
+export function jugarConAnimal(estado, id, { premio, cadaMs }, ahora = Date.now()) {
+  if (esperaParaJugar(estado, id, cadaMs, ahora) !== 0) return null;
+  const a = estado.animales[id];
+  const plata = enteroPositivo(premio?.plata);
+  const oro = enteroPositivo(premio?.oro);
+  estado.monedas.plata += plata;
+  estado.monedas.oro += oro;
+  a.jugo = ahora;
+  const dia = diaLocal(ahora);
+  if (a.ultimoDia !== dia) { a.dias += 1; a.ultimoDia = dia; }
+  return { plata, oro, dias: a.dias };
 }

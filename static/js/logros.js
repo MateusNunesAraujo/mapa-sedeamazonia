@@ -6,6 +6,7 @@
  *   - 'arbol_plantado'  ← evento `arbolPlantado` (jardin.js, al plantar en una parcela)
  *   - 'recorrido_3d'    ← evento `recorridoAbierto` (recorrido.js, al terminar de cargar el 3D)
  *   - 'caja_premio'     ← evento `cajaPremio` { rareza, tipo } (jardin-ui.js, al cerrar el premio de la caja)
+ *   - 'animal_jugado'   ← llamada directa de animales-jardin.js { animal, dias } (días distintos jugando con ese animal, tope 5)
  *
  * Al ganarlo se muestra en grande con el brillo de su rareza y sus monedas quedan "por cobrar":
  * este archivo NUNCA escribe el progreso del jardín (jardinEstado). El jardín las cobra con

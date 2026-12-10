@@ -32,7 +32,7 @@ Para probar antes en un solo celular, en el paso 3 usa **Enviar mensaje de prueb
 | `tipo` | Sí | Pestaña e ícono del aviso | Ver [Tipos](#tipos) |
 | `titulo` | Recomendada | Copia del **Título**. Si la persona toca la notificación con la app cerrada o en segundo plano, Firebase no le pasa a la app el título ni el texto: sin esta copia, el aviso se guarda en el panel solo como "Nuevo aviso de AVIAMAZ" | El mismo texto del Título |
 | `cuerpo` | Recomendada | Copia del **Texto**, por la misma razón | El mismo texto del Texto |
-| `seccion` | No | Al tocar el aviso, abre esa parte de la app | `mapa`, `jardin`, `album` |
+| `seccion` | No | Al tocar el aviso, abre esa parte de la app | `mapa`, `jardin`, `album`, `actualizacion` (abre el anuncio de nueva versión; ver [Publicar una versión nueva](#publicar-una-versión-nueva-checklist)) |
 | `persona` | No | Quién lo hizo; se muestra como 👤 Nombre | Nombre de la persona |
 | `logro` | Solo en `tipo = logro` | Nombre del logro; se muestra como 🏆 Logro | Nombre del logro |
 
@@ -72,7 +72,8 @@ Estos avisos se siguen mostrando, mezclados por fecha con la actividad automáti
 **Nueva versión de la app**
 
 - Título: `Nueva versión` · Texto: `Actualiza AVIAMAZ para ver los árboles nuevos.`
-- Datos: `tipo = actualizacion`, `titulo = Nueva versión`, `cuerpo = Actualiza AVIAMAZ para ver los árboles nuevos.`
+- Datos: `tipo = actualizacion`, `seccion = actualizacion`, `titulo = Nueva versión`, `cuerpo = Actualiza AVIAMAZ para ver los árboles nuevos.`
+- Antes de enviarla, actualiza `config/actualizacion` en Firestore (ver [Publicar una versión nueva](#publicar-una-versión-nueva-checklist)).
 
 **Primer árbol plantado**
 
@@ -123,6 +124,38 @@ La pestaña Social muestra, además de los avisos push sociales, la actividad qu
 - La campanita y la pestaña Social cuentan la actividad de otros que llegó desde la última vez que se abrió la pestaña (máximo 30).
 - **No llega como notificación del sistema.** Las push sociales automáticas necesitan un servidor (Cloud Functions) y quedan para más adelante: la app nunca debe guardar credenciales de servidor de FCM.
 
+## Publicar una versión nueva (checklist)
+
+La app se instala desde los releases de GitHub, así que avisa sola de cada versión nueva: al abrirla con internet lee **una vez** el documento `config/actualizacion` de Firestore y, si su `versionCode` es mayor que el de la APK instalada, muestra un anuncio con una ilustración, el título, el mensaje y un botón que descarga el APK. Todo se cambia en la consola, sin compilar nada. Funciona también sin cuenta; sin internet no aparece nada.
+
+1. Sube `versionCode` (número entero, siempre mayor que el anterior) y `versionName` (el texto, por ejemplo `"2.1"`) en `android/app/build.gradle` y compila el APK.
+2. Crea el release en GitHub y sube el APK y la ilustración del anuncio (vertical 4:5, sugerida 1080 × 1350 px, PNG o JPG de menos de 1 MB).
+3. Copia los enlaces del APK y de la imagen (clic derecho sobre cada archivo del release → **Copiar dirección del enlace**).
+4. En Firestore, edita `config/actualizacion` con el nuevo `versionCode`, los textos y los enlaces (campos abajo).
+5. Envía la notificación push (ver [Enviar un aviso](#enviar-un-aviso-paso-a-paso)) con los datos `tipo = actualizacion` y `seccion = actualizacion`, y también `titulo` y `cuerpo`. Al tocarla se abre el anuncio aunque antes se haya tocado "Más tarde".
+6. Prueba en un celular con la versión anterior.
+
+### Campos de `config/actualizacion`
+
+| Campo | Tipo en Firestore | Para qué | Ejemplo |
+|---|---|---|---|
+| `activo` | boolean | `false` apaga el anuncio sin borrar nada | `true` |
+| `versionCode` | **number** (entero) | Se compara con el `versionCode` instalado; el anuncio sale si es mayor | `5` |
+| `versionNombre` | string | Etiqueta "Versión 2.1" | `2.1` |
+| `titulo` | string | Título en negrita | `¡Llegó AVIAMAZ 2.1!` |
+| `mensaje` | string | Texto debajo del título | `Abby ahora visita tu jardín 🐆🌱` |
+| `imagenUrl` | string | Ilustración (https). Si falla o tarda más de 5 s se usa la de respaldo que trae la APK | `https://github.com/.../anuncio-2.1.png` |
+| `urlDescarga` | string | Enlace del APK (https). **Sin él no se muestra el anuncio** | `https://github.com/.../AVIAMAZ-2.1.apk` |
+| `textoBoton` | string | Texto del botón verde | `¡Actualizar ahora!` |
+| `obligatoria` | boolean | `true`: sin "Más tarde"; no se cierra tocando fuera ni con el botón atrás | `false` |
+| `recordarCadaDias` | number | Días que espera tras "Más tarde" (`0` = en el siguiente arranque) | `2` |
+| `novedades` | array de strings (opcional) | Lista corta con 🌱 (máximo 5) | `Abby en el jardín` |
+
+- **Usa un nombre de imagen nuevo en cada versión** (`anuncio-2.1.png`, `anuncio-2.2.png`): si reemplazas un archivo con el mismo enlace, el celular puede mostrar la copia vieja que guardó.
+- `versionCode` tiene que ser de tipo **number**. Si se guarda como string, el anuncio no sale (en `chrome://inspect` aparece `Actualización: versionCode no es un número entero`).
+- **Crear el documento la primera vez:** Firestore Database → **Iniciar colección** → ID de colección `config` → ID del documento `actualizacion` → agrega los campos de la tabla, cada uno con su tipo. Las reglas de `firestore.rules` (bloque `match /config/{doc}`) deben estar publicadas.
+- Para apagar el anuncio sin tocar nada más, pon `activo` en `false`.
+
 ## Pruebas
 
 1. Instala la APK en un celular y abre la app. Acepta los avisos.
@@ -136,5 +169,6 @@ La pestaña Social muestra, además de los avisos push sociales, la actividad qu
 - Actividad automática: `static/js/actividad.js` (publicación, cola offline, carga de la pestaña Social y reacciones). La probabilidad y el máximo diario de plantaciones son las constantes `PROBABILIDAD_PLANTACION` y `MAX_PLANTACIONES_DIA`. Reglas de seguridad en `firestore.rules`.
 - Almacenamiento: `localStorage` → `aviamaz_novedades` (máximo 50), `aviamaz_fcmToken`, `aviamaz_pushRechazado`, y para la actividad `aviamaz_actividadPendiente`, `aviamaz_ultimaPlantacionPublicada`, `aviamaz_social` y `aviamaz_socialVisto`.
 - Avisos locales del jardín (no son push y no pasan por Novedades): "Tus árboles tienen sed" (id 7101, `jardin-notificaciones.js`) y "❤️ A @usuario le gustó tu jardín" (ids 7200–7299, `jardin-publico.js`; lo lanza el propio celular al detectar un like nuevo, así que con la app cerrada del todo llega al volver a abrirla). Los dos usan los íconos del árbol `ic_notificacion_jardin` y `ic_jardin_grande`, y al tocarlos se abre Mi jardín.
+- Aviso de nueva versión: `static/js/actualizacion.js` (lee `config/actualizacion`). Guarda `aviamaz_actualizacionPospuesta` = `{ versionCode, fecha }` al tocar "Más tarde". Ilustración de respaldo: `static/img/actualizacion-respaldo.png`.
 - Canal de Android: `aviamaz_general`. Íconos de la barra: `ic_stat_aviamaz_general` (por defecto) e `ic_stat_aviamaz_social`.
 - Historial de cambios: `BITACORA.md`.

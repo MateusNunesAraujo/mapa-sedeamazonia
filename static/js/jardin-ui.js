@@ -7,7 +7,8 @@ import {
   parcelaDe, parcelasLibres, celdasParaAmpliar, abrirSobre, comprarEspacioRegadera, puedeAmpliarRegadera,
   desbloquearAccesorioQR, accesorioCanjeadoQR, cargarEstado, accesorioEn, ponerAccesorio, quitarAccesorio,
   elegirPregunta, responderPregunta, PREGUNTA, abrirCaja, idCopia,
-} from './jardin-estado.js?v=17';
+} from './jardin-estado.js?v=18';
+import { cargarAnimales, textoPremio, textoIntervalo } from './animales-jardin.js?v=10';
 
 // Preguntas del botón "?": data/preguntas-jardin.json
 const RUTA_PREGUNTAS = '/data/preguntas-jardin.json';
@@ -316,7 +317,27 @@ function htmlRevelacion(sobre, premio, arbol, copias = 1) {
     </div>`;
 }
 
-function htmlTienda(catalogo, estado, pestana = 'sobres') {
+/**
+ * Animales de la colección: con imagen, premio, intervalo y "Observar" si ya es suyo; si no, solo el nombre y un candado
+ */
+function htmlAnimales(animales, estado) {
+  if (!animales.length) return '<p class="tienda-error">Aún no hay animales en el jardín.</p>';
+  return animales.map((a) => {
+    const suyo = !!estado.animales[a.id];
+    return `
+    <article class="tienda-item tienda-animal${suyo ? '' : ' tienda-item--falta'}">
+      <div class="tienda-item-imagen">
+        ${!suyo ? `${ICONOS.candado}<span>Bloqueado</span>`
+          : a.imagen ? `<img src="${a.imagen}" alt="" data-pendiente>` : IMAGEN_PENDIENTE}
+      </div>
+      <h4 class="tienda-item-nombre">${escapar(a.nombre)}</h4>
+      ${suyo ? `<p class="tienda-animal-premio">Da <strong>${escapar(textoPremio(a.premio))}</strong> cada ${escapar(textoIntervalo(a.cadaMs))}</p>
+      <button type="button" class="tienda-animal-observar" data-observar-animal="${escapar(a.id)}">Observar</button>` : ''}
+    </article>`;
+  }).join('');
+}
+
+function htmlTienda(catalogo, estado, pestana = 'sobres', animales = [], seccion = 'objetos') {
   // Conseguido: lo tiene en el inventario, puesto en algún árbol o ya lo canjeó con su QR
   const puestos = new Set(Object.values(estado.accesorios).flatMap((zonas) => Object.values(zonas)));
   const conseguido = (a) => (estado.inventario[a.id] || 0) > 0 || puestos.has(a.id) || accesorioCanjeadoQR(estado, a.id);
@@ -388,7 +409,14 @@ function htmlTienda(catalogo, estado, pestana = 'sobres') {
         ${tarjetasSobres}
         <p class="tienda-nota">Cada sobre trae un solo premio: un accesorio o, a veces, una copia de uno de tus árboles para plantarlo otra vez. Muy rara vez desbloquea un árbol nuevo: ¡recorre el sendero y escanea sus QR!</p>
       </div>
-      <div class="tienda-grilla" data-contenido="accesorios" role="tabpanel" ${pestana === 'accesorios' ? '' : 'hidden'}>${tarjetas}</div>
+      <div class="tienda-coleccion" data-contenido="accesorios" role="tabpanel" ${pestana === 'accesorios' ? '' : 'hidden'}>
+        <div class="tienda-secciones" role="tablist" aria-label="Secciones de la colección">
+          <button type="button" role="tab" class="tienda-seccion" aria-selected="${seccion === 'objetos'}" data-seccion="objetos">Objetos</button>
+          <button type="button" role="tab" class="tienda-seccion" aria-selected="${seccion === 'animales'}" data-seccion="animales">Animales</button>
+        </div>
+        <div class="tienda-grilla" data-de-seccion="objetos" ${seccion === 'objetos' ? '' : 'hidden'}>${tarjetas}</div>
+        <div class="tienda-grilla" data-de-seccion="animales" ${seccion === 'animales' ? '' : 'hidden'}>${htmlAnimales(animales, estado)}</div>
+      </div>
       <div class="tienda-espacios" data-contenido="espacios" role="tabpanel" ${pestana === 'espacios' ? '' : 'hidden'}>
         <article class="tienda-espacio">
           <div class="tienda-espacio-icono">${ICONOS.parcela}</div>
@@ -614,12 +642,13 @@ export async function arbolesDelUsuario() {
  *   alCambiarModo(modo): al tomar o soltar una herramienta ('pala', 'regadera', 'plantar', 'parcela' o null);
  *   alElegirArbol(codigoQR, parcela): al elegir un árbol para una parcela concreta;
  *   alComprarParcela(precio): al pulsar "Nueva parcela" en la tienda, antes de entrar al modo 'parcela';
- *   alAmpliarRegadera(): tras comprar un espacio de 1 L para la regadera (para refrescar su contador)
+ *   alAmpliarRegadera(): tras comprar un espacio de 1 L para la regadera (para refrescar su contador);
+ *   alObservarAnimal(id): "Observar" en la tarjeta de un animal de la colección
  *   (jardin.js muestra los lugares libres y cobra al confirmar).
  */
 export function montarInterfazJuego(raiz, {
   estado, alCambiarModo, alElegirArbol, alCambiarAccesorios, alObservarArbol, alComprarParcela, alAmpliarRegadera, alGanarArbol,
-  alVisitarJardin, alLeerLikes,
+  alVisitarJardin, alLeerLikes, alObservarAnimal,
 }) {
   monedas = estado.monedas;
 
@@ -864,14 +893,15 @@ export function montarInterfazJuego(raiz, {
     zona.focus();
   }
 
-  async function abrirTienda(pestanaInicial = 'sobres') {
+  async function abrirTienda(pestanaInicial = 'sobres', seccionInicial = 'objetos') {
     let catalogo = null;
     try {
       catalogo = await cargarCatalogo();
     } catch (err) {
       console.error('No se pudo cargar la tienda:', err);
     }
-    abrirPanel(htmlTienda(catalogo, estado, pestanaInicial), 'jardinTiendaTitulo');
+    const animales = await cargarAnimales(); // [] si no cargó: la sección lo dice
+    abrirPanel(htmlTienda(catalogo, estado, pestanaInicial, animales, seccionInicial), 'jardinTiendaTitulo');
     // Si la imagen de un accesorio no existe, se muestra el recuadro de "Imagen pendiente"
     hoja.querySelectorAll('img[data-pendiente]').forEach((img) => {
       img.addEventListener('error', () => { img.parentElement.innerHTML = IMAGEN_PENDIENTE; }, { once: true });
@@ -880,6 +910,20 @@ export function montarInterfazJuego(raiz, {
       pestana.addEventListener('click', () => {
         hoja.querySelectorAll('.jardin-pestana').forEach((p) => p.setAttribute('aria-selected', String(p === pestana)));
         hoja.querySelectorAll('[data-contenido]').forEach((c) => { c.hidden = c.dataset.contenido !== pestana.dataset.pestana; });
+      });
+    });
+    // Animales: "Observar" cierra la tienda y sigue al animal en el jardín (jardin.js)
+    hoja.querySelectorAll('[data-observar-animal]').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        cerrarPanel();
+        alObservarAnimal?.(boton.dataset.observarAnimal);
+      });
+    });
+    // Colección: Objetos / Animales
+    hoja.querySelectorAll('.tienda-seccion').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        hoja.querySelectorAll('.tienda-seccion').forEach((b) => b.setAttribute('aria-selected', String(b === boton)));
+        hoja.querySelectorAll('[data-de-seccion]').forEach((g) => { g.hidden = g.dataset.deSeccion !== boton.dataset.seccion; });
       });
     });
     // Precarga las animaciones para que el GIF arranque al instante al comprar

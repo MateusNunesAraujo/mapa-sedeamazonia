@@ -1,0 +1,176 @@
+{
+  "nota": "Animales coleccionables de Mi jardín (static/js/animales-jardin.js). `id`: clave fija que se guarda en el progreso (jardinEstado.animales); no cambiarla o el usuario pierde ese animal. `imagen`: archivo en `carpeta_imagenes` (tarjeta de Tienda › Colección › Animales). `modelo`: .glb comprimido en `carpeta_modelos` (el original de Meshy va en docs/modelos-originales/, que no entra a la APK; nombres en minúsculas: Android distingue mayúsculas). `altura`: metros de pie. `velocidad`: metros por segundo al caminar. `ritmo_caminar` (opcional): rapidez del clip de caminar (1 = la del archivo; sin él, velocidad / 1,7). `saltar` (opcional): false para que no dé saltitos al ponerse feliz. `animaciones`: nombre del clip del .glb para cada papel (caminar, reposo, oler: al llegar a un árbol, una vez completa, opcional: sin él se queda quieto un momento; feliz: al jugar). Sin `imagen`, la tarjeta dice 'Imagen pendiente'. `condicion`: cuándo se desbloquea; tipo 'arboles_plantados' = tener plantados a la vez `cantidad` árboles (iguales o copias) de alguna de las `rarezas` (plantas.json → info_juego.rareza) o cuyo codigoQR esté en `codigos` (opcional: árboles concretos); un elemento de `codigos` puede ser una lista de alternativas (cualquiera de ellas sirve); con `cada_uno: true` no se usa `cantidad` y se pide al menos un árbol de cada elemento de `codigos`. `desbloqueado` (solo para pruebas): con `true` el animal se desbloquea al entrar al jardín aunque no se cumpla la condición; queda guardado en el progreso, así que volver a `false` no lo bloquea de nuevo. Dejarlo en `false` al publicar. `condicion_texto`: cómo se cuenta en la app. `premio`: monedas { plata, oro } que da cada vez que quiere jugar, cada `cada_min` minutos (tiempo fijo). `saludo`: lo que dice al llegar. `cara` (opcional, cara-animal.js): expresiones con parches PNG sobre la textura de color, hechos para la distribución UV de ESE .glb (si el modelo se vuelve a generar en Meshy, hay que rehacerlos); `carpeta` de los parches, `parches` { ojos: { cerrados, felices, guino }, boca: { abierta, o, lengua, ... } } (un parche puede ser una lista de archivos que se dibujan en orden), `bocaNormal` (opcional: parche de boca cuando no hay otra), `bocaHablar` (opcional: parche que alterna al hablar; por defecto 'abierta'), tiempos de parpadeo (`dobleParpadeo`: probabilidad de 0 a 1, por defecto 0,2) y de la boca al hablar, `expresiones` { nombre: { ojos, boca, seg (opcional: duración propia) } } (tocar, sorpresa, despedida, cansado, dormir; las que falten no se usan) y `reposo` (opcional) { expresion, cadaMinSeg, cadaMaxSeg, duracionSeg }: expresión que pone de vez en cuando al descansar. Sin `cara`, o si un parche no carga, el animal sigue sin expresiones. `activo`: false para ocultarlo sin borrarlo.",
+  "carpeta_imagenes": "/static/img/animales/",
+  "carpeta_modelos": "/static/modelos/mascota/",
+  "animales": [
+    {
+      "id": "abby",
+      "desbloqueado": true,
+      "nombre": "Abby",
+      "descripcion": "La mascota de AVIAMAZ: una jaguarcita con un brote en la cabeza.",
+      "imagen": "abby.png",
+      "modelo": "abby/abby.glb",
+      "altura": 1.3,
+      "velocidad": 1.7,
+      "animaciones": {
+        "caminar": "dog_walk",
+        "reposo": "cat_idle",
+        "oler": "fox_mon_xiaohuli_01_xiuwen",
+        "feliz": "cat_sajiao"
+      },
+      "condicion": { "tipo": "arboles_plantados", "rarezas": ["epica"], "cantidad": 3 },
+      "condicion_texto": "Planta 3 árboles épicos en tu jardín",
+      "premio": { "plata": 0, "oro": 1 },
+      "cada_min": 30,
+      "saludo": "¡Hola a todos!",
+      "cara": {
+        "activo": true,
+        "carpeta": "/static/modelos/mascota/abby/caras/",
+        "parches": {
+          "ojos": { "cerrados": "abby_ojos_cerrados.png", "felices": "abby_ojos_felices.png", "guino": "abby_guino.png" },
+          "boca": { "abierta": "abby_boca_abierta.png", "o": "abby_boca_o.png", "lengua": "abby_boca_lengua.png" }
+        },
+        "parpadeoMinSeg": 2,
+        "parpadeoMaxSeg": 6,
+        "duracionParpadeoMs": 120,
+        "hablarIntervaloMs": 150,
+        "expresiones": {
+          "tocar": { "ojos": "felices", "boca": "abierta" },
+          "sorpresa": { "ojos": null, "boca": "o" },
+          "despedida": { "ojos": "guino", "boca": "lengua" }
+        }
+      },
+      "activo": true
+    },
+    {
+      "id": "guara",
+      "desbloqueado": true,
+      "nombre": "Guara",
+      "descripcion": "Una guara de la selva amazónica, curiosa y siempre buscando semillas.",
+      "imagen": "guara.png",
+      "modelo": "guara/guara.glb",
+      "altura": 1.0,
+      "velocidad": 1.5,
+      "animaciones": {
+        "caminar": "Walking",
+        "reposo": "fox_mon_xiaohuli_01_idle1",
+        "feliz": "cat_sajiao"
+      },
+      "condicion": { "tipo": "arboles_plantados", "rarezas": ["comun"], "cantidad": 9 },
+      "condicion_texto": "Planta 9 árboles comunes en tu jardín",
+      "premio": { "plata": 3, "oro": 0 },
+      "cada_min": 30,
+      "saludo": "¡Hola a todos!",
+      "cara": {
+        "activo": true,
+        "carpeta": "/static/modelos/mascota/guara/caras/",
+        "parches": {
+          "ojos": { "cerrados": "guara_ojos_cerrados.png", "felices": "guara_ojos_felices.png", "guino": "guara_guino.png" },
+          "boca": {
+            "cerrada": "guara_boca_cerrada.png",
+            "abierta": "guara_boca_abierta.png",
+            "o": "guara_boca_o.png",
+            "lengua": ["guara_boca_cerrada.png", "guara_boca_lengua.png"]
+          }
+        },
+        "bocaNormal": "cerrada",
+        "parpadeoMinSeg": 2,
+        "parpadeoMaxSeg": 6,
+        "duracionParpadeoMs": 120,
+        "hablarIntervaloMs": 150,
+        "expresiones": {
+          "tocar": { "ojos": "felices", "boca": "abierta" },
+          "sorpresa": { "ojos": null, "boca": "o" },
+          "despedida": { "ojos": "guino", "boca": "lengua" }
+        }
+      },
+      "activo": true
+    },
+    {
+      "id": "negrito",
+      "desbloqueado": true,
+      "nombre": "Negrito",
+      "descripcion": "Un perrito mayor, tranquilo y algo cansado.",
+      "imagen": "negrito.png",
+      "modelo": "negrito/negrito.glb",
+      "altura": 0.9,
+      "velocidad": 0.8,
+      "ritmo_caminar": 0.8,
+      "saltar": false,
+      "animaciones": {
+        "caminar": "cat_walk",
+        "reposo": "dog_idle1",
+        "feliz": "dog_beifumo"
+      },
+      "condicion": { "tipo": "arboles_plantados", "rarezas": ["rara"], "cantidad": 5 },
+      "condicion_texto": "Planta 5 árboles raros en tu jardín",
+      "premio": { "plata": 5, "oro": 0 },
+      "cada_min": 30,
+      "saludo": "Hola...",
+      "cara": {
+        "activo": true,
+        "carpeta": "/static/modelos/mascota/negrito/caras/",
+        "parches": {
+          "ojos": { "cerrados": "negrito_ojos_cerrados.png", "cansados": "negrito_ojos_cansados.png", "felices": "negrito_ojos_felices.png" },
+          "boca": { "sonrisa": "negrito_boca_sonrisa.png", "jadeo": "negrito_boca_jadeo.png", "o": "negrito_boca_o.png" }
+        },
+        "bocaHablar": "jadeo",
+        "parpadeoMinSeg": 3,
+        "parpadeoMaxSeg": 7,
+        "duracionParpadeoMs": 180,
+        "dobleParpadeo": 0,
+        "hablarIntervaloMs": 220,
+        "expresiones": {
+          "tocar": { "ojos": "felices", "boca": "jadeo" },
+          "sorpresa": { "ojos": null, "boca": "o", "seg": 0.8 },
+          "cansado": { "ojos": "cansados", "boca": "sonrisa" },
+          "dormir": { "ojos": "cerrados", "boca": null }
+        },
+        "reposo": { "expresion": "cansado", "cadaMinSeg": 15, "cadaMaxSeg": 30, "duracionSeg": 3 }
+      },
+      "activo": true
+    },
+    {
+      "id": "ardita",
+      "desbloqueado": true,
+      "nombre": "Ardita",
+      "descripcion": "Una ardilla inquieta que nunca se queda quieta.",
+      "imagen": "ardita.png",
+      "modelo": "ardita/ardita.glb",
+      "altura": 0.7,
+      "velocidad": 2.8,
+      "ritmo_caminar": 1,
+      "animaciones": {
+        "caminar": "Running",
+        "reposo": "rabbit_ANIM_Rabbit_IdleAlertLookAround",
+        "oler": "rabbit_ANIM_Rabbit_IdleSniffleAround",
+        "feliz": "cat_sajiao"
+      },
+      "condicion": { "tipo": "arboles_plantados", "codigos": ["PLANTA_225_ALMENDRO", ["PLANTA_518_ALMENDRO", "PLANTA_985_ALMENDRO"]], "cada_uno": true },
+      "condicion_texto": "Planta un barbasco y un almendro en tu jardín",
+      "premio": { "plata": 3, "oro": 0 },
+      "cada_min": 30,
+      "saludo": "¡Hola a todos!",
+      "cara": {
+        "activo": true,
+        "carpeta": "/static/modelos/mascota/ardita/caras/",
+        "parches": {
+          "ojos": { "cerrados": "ardilla_ojos_cerrados.png", "felices": "ardilla_ojos_felices.png", "guino": "ardilla_guino.png", "enojados": "ardilla_ojos_enojados.png" },
+          "boca": { "abierta": "ardilla_boca_abierta.png", "o": "ardilla_boca_o.png", "lengua": "ardilla_boca_lengua.png" }
+        },
+        "parpadeoMinSeg": 2,
+        "parpadeoMaxSeg": 5,
+        "duracionParpadeoMs": 110,
+        "hablarIntervaloMs": 150,
+        "expresiones": {
+          "tocar": { "ojos": "felices", "boca": "abierta" },
+          "sorpresa": { "ojos": null, "boca": "o" },
+          "despedida": { "ojos": "guino", "boca": "lengua" },
+          "enojada": { "ojos": "enojados", "boca": null },
+          "dormir": { "ojos": "cerrados", "boca": null }
+        }
+      },
+      "activo": true
+    }
+  ]
+}

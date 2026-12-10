@@ -200,7 +200,8 @@
   /**
    * Combina dos versiones que cambiaron por separado.
    *  - Unión (nunca se pierde): árboles desbloqueados, logros, exclusivos, accesorios canjeados por QR,
-   *    preguntas respondidas, copias de árboles (la mayor), accesorios poseídos (la mayor cantidad).
+   *    preguntas respondidas, copias de árboles (la mayor), accesorios poseídos (la mayor cantidad),
+   *    animales del jardín (de cada uno: el desbloqueo más antiguo, el último juego y más días jugados).
    *  - La versión más reciente (actualizadoLocal): monedas, regadera, riegos, sed, parcelas y árboles plantados,
    *    favoritos y tiempos (lluvia, caja, sobres, preguntas).
    *  - Accesorios: todos los colocados vuelven al inventario.
@@ -265,6 +266,21 @@
         j.inventario = {};
         for (const id of union(Object.keys(pr), Object.keys(pa))) j.inventario[id] = Math.max(pr[id] || 0, pa[id] || 0);
         j.accesorios = {};
+        // Animales: unión; de cada uno, el desbloqueo más antiguo, el último juego (para no cobrar dos
+        // veces el mismo premio) y los días jugados del que más tenga
+        j.animales = { ...(ja?.animales || {}) };
+        for (const [id, a] of Object.entries(jr?.animales || {})) {
+          const b = j.animales[id];
+          if (!b) { j.animales[id] = a; continue; }
+          const desdes = [a.desde, b.desde].map(Number).filter((n) => n > 0);
+          const masDias = entero(a.dias) >= entero(b.dias) ? a : b;
+          j.animales[id] = {
+            desde: desdes.length ? Math.min(...desdes) : Date.now(),
+            jugo: Math.max(Number(a.jugo) || 0, Number(b.jugo) || 0),
+            dias: entero(masDias.dias),
+            ultimoDia: masDias.ultimoDia || '',
+          };
+        }
       }
       r.jardin = j;
     }

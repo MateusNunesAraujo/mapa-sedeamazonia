@@ -1,6 +1,6 @@
 {
   "appId": "com.universidadnacional.mapasedeamazonia",
-  "appName": "Mapa Sede Amazonia",
+  "appName": "Aviamaz",
   "webDir": "www",
   "ios": {
     "contentInsetAdjustmentBehavior": "automatic"

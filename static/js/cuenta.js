@@ -465,6 +465,18 @@
     } catch { /* sin jardín todavía */ }
     $('cuentaStatJardin').textContent = enJardin;
 
+    // Animales: desbloqueados en el jardín (jardinEstado.animales) sobre los activos de data/animales.json
+    let ids = [];
+    try { ids = Object.keys(JSON.parse(leer('jardinEstado') || 'null')?.animales || {}); } catch { /* sin jardín */ }
+    const numeroAnimales = $('cuentaStatAnimales');
+    numeroAnimales.textContent = ids.length;
+    try {
+      const datos = await (await fetch('/data/animales.json')).json();
+      const activos = (datos?.animales || []).filter((a) => a && a.activo !== false).map((a) => a.id);
+      numeroAnimales.textContent = ids.filter((id) => activos.includes(id)).length;
+      numeroAnimales.appendChild(Object.assign(document.createElement('small'), { textContent: `/${activos.length}` }));
+    } catch { /* sin catálogo: solo el número */ }
+
     // Álbum: mismo cálculo que el contador del herbario (album-handler.js): sin `bloqueado` o desbloqueado por QR
     try {
       const plantas = (await window.plantsHandler?.loadPlants?.()) || [];

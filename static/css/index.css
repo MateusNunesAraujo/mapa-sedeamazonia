@@ -5562,8 +5562,8 @@
 
 .cuenta-stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
     margin: 14px 0 12px;
 }
 
@@ -5572,7 +5572,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 14px 8px 12px;
+    padding: 14px 6px 12px;
     border-radius: 18px;
     background: linear-gradient(180deg, #f2faf4 0%, #e5f4e9 100%);
     border: 1px solid rgba(2, 89, 40, 0.08);
@@ -5583,6 +5583,14 @@
     width: 52px;
     height: 52px;
     margin-bottom: 2px;
+}
+
+/* Silueta de Abby teñida con el verde institucional (como el contorno del libro) */
+.cuenta-stat-icono--animales {
+    display: block;
+    background: var(--verde-institucional);
+    -webkit-mask: url('/static/iconos/icono_abby_silueta.png') center / contain no-repeat;
+    mask: url('/static/iconos/icono_abby_silueta.png') center / contain no-repeat;
 }
 
 .cuenta-stat-numero {
@@ -6355,3 +6363,105 @@
   .jardin-likes-chip.like-sube,
   .jardin-likes-chip.like-baja { animation: none; }
 }
+
+/* Animales de Mi jardín (animales-jardin.js): globo de texto sobre su cabeza, ubicado en cada cuadro */
+.animal-globo {
+  position: absolute;
+  z-index: 1; /* debajo de los paneles del jardín (.jardin-panel, z-index 2) */
+  max-width: min(240px, 70vw);
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--verde-institucional);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: var(--sombra-moderna);
+  transform: translate(-50%, calc(-100% - 10px));
+  pointer-events: none;
+  animation: animal-globo-entra 0.25s ease-out;
+}
+.animal-globo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-bottom: 0;
+  border-top-color: rgba(255, 255, 255, 0.96);
+}
+.animal-globo[hidden] { display: none; }
+@keyframes animal-globo-entra {
+  from { opacity: 0; margin-top: 6px; }
+  to { opacity: 1; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animal-globo { animation: none; }
+}
+
+/* Tienda › Colección: secciones Objetos / Animales */
+.tienda-coleccion[hidden] { display: none; }
+.tienda-secciones {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #eef5ef;
+}
+.tienda-seccion {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gris-medio);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tienda-seccion[aria-selected="true"] {
+  background: var(--verde-institucional);
+  color: var(--blanco);
+}
+.tienda-animal { border-color: #f0c64a; }
+.tienda-animal .tienda-item-imagen img { border-radius: 12px; }
+.tienda-animal-premio {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  color: #4c5a50;
+}
+.tienda-animal-premio strong { color: #a87a00; }
+/* Animal de la colección: botón "Observar" en su tarjeta */
+.tienda-animal-observar {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--verde-institucional);
+  color: var(--blanco);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tienda-animal-observar:hover { background: var(--verde-selva); }
+/* Observar un animal: un botón por animación (animales-jardin.js → actuar) */
+.jardin-observar-animaciones { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.jardin-observar-animaciones[hidden] { display: none; }
+.jardin-observar-animacion {
+  padding: 6px 12px;
+  border: 1.5px solid var(--verde-institucional);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--verde-institucional);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jardin-observar-animacion:hover,
+.jardin-observar-animacion:active { background: var(--verde-institucional); color: var(--blanco); }
