@@ -268,6 +268,131 @@
       font-weight: 600;
   }
 
+  /* Ventana de Configuraciones (configuraciones.js): va anclada arriba (position: 'top') y
+     se baja un poco para que quede a la vista sin moverse al cambiar de idioma */
+  .swal2-top > .config-popup {
+      margin-top: max(16px, 10vh);
+  }
+
+  /* Por encima del buscador con el mono (1100) y del menú lateral (1300); SweetAlert trae 1060 */
+  .swal2-container.config-swal {
+      z-index: 1400;
+  }
+
+  /* Sección "Idioma" con una bandera por idioma */
+  .config-seccion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #f2f7f3;
+      text-align: left;
+  }
+
+  .config-etiqueta {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--verde-institucional);
+  }
+
+  .config-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+  }
+
+  /* Sección con la etiqueta arriba y las opciones debajo (Calidad del 3D) */
+  .config-seccion--columna {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+  }
+
+  .config-opciones {
+      display: flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(2, 89, 40, 0.08);
+  }
+
+  .config-opcion {
+      flex: 1;
+      padding: 8px 6px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--verde-institucional);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .config-opcion:hover {
+      background: rgba(2, 89, 40, 0.1);
+  }
+
+  .config-opcion[aria-pressed="true"] {
+      background: var(--verde-institucional);
+      color: var(--blanco);
+  }
+
+  .config-opcion:focus-visible {
+      outline: 2px solid var(--verde-hoja);
+      outline-offset: 2px;
+  }
+
+  .config-ayuda {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #4a5a4f;
+  }
+
+  .idiomas {
+      display: flex;
+      gap: 8px;
+  }
+
+  .idioma-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .idioma-btn svg {
+      display: block;
+      width: 30px;
+      height: 20px;
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  }
+
+  .idioma-btn:hover {
+      opacity: 1;
+      background: rgba(2, 89, 40, 0.08);
+  }
+
+  .idioma-btn[aria-pressed="true"] {
+      opacity: 1;
+      border-color: var(--verde-institucional);
+      background: var(--blanco);
+  }
+
+  .idioma-btn:focus-visible {
+      outline: 2px solid var(--verde-hoja);
+      outline-offset: 2px;
+  }
+
   .menu-lateral-cerrar {
       width: 36px;
       height: 36px;

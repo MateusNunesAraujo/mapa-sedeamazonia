@@ -48,7 +48,14 @@ const bounds = [
 ];
 
 const image = L.imageOverlay("/static/Mapa%20U.png", bounds).addTo(map);
-map.fitBounds(bounds);
+// Al abrir, la vista arranca de cerca sobre la zona de edificios (abajo a la derecha de la
+// imagen) y no sobre todo el plano; se puede alejar con el pellizco o la rueda.
+// [y, x] sacados de las huellas de los edificios (scripts/modelos/comun.py, HUELLAS_PLANO).
+const ZONA_EDIFICIOS = [
+  [95, 550],
+  [415, 915],
+];
+map.fitBounds(ZONA_EDIFICIOS);
 
 map.on("pm:create", (e) => {
   console.log(e.layer.getLatLngs()[0]);
@@ -375,10 +382,10 @@ menuLateral.querySelectorAll(".menu-item[data-proximamente]").forEach((opcion) =
     Swal.fire({
       title: opcion.querySelector("strong").textContent,
       text: opcion.dataset.proximamente,
-      footer: "Próximamente",
+      footer: window.t ? t("prox.footer") : "Próximamente",
       icon: "info",
       iconColor: "#03A65A",
-      confirmButtonText: "Entendido",
+      confirmButtonText: window.t ? t("prox.ok") : "Entendido",
       confirmButtonColor: "#025928",
     });
   });
@@ -508,8 +515,8 @@ function etiquetaLugar(lugar) {
 // - Al escribir en el buscador "piensa" y dice cuántos lugares encontró, con una palabra del
 //   primero; al abrir un lugar enseña sus palabras.
 // - Tocar al mono: pone el cursor en el buscador. Tocar el globo: otra palabra.
-// - La X lo oculta hasta la próxima vez que se abra la app; sin uso, el globo se esconde a
-//   los MASCOTA_GLOBO_HASTA ms y el mono se queda colgado.
+// - La X cierra el globo y el mono se queda colgado (tocarlo lo vuelve a abrir); sin uso, el
+//   globo también se esconde solo a los MASCOTA_GLOBO_HASTA ms.
 // Solo muestra palabras de data/lenguas.json tal cual: no compone frases en las lenguas.
 const MASCOTA_CADA = 7000;
 const MASCOTA_GLOBO_HASTA = 45000;
@@ -611,11 +618,12 @@ function iniciarMascota(datos) {
     siguiente();
     abrirGlobo();
   });
+  // La X solo cierra el globo: el mono se queda colgado y al tocarlo vuelve a hablar
   cerrar.addEventListener("click", () => {
     clearInterval(reloj);
     clearTimeout(esconder);
     clearTimeout(pausa);
-    raiz.hidden = true;
+    globo.classList.add("oculto");
   });
 
   // Ganchos para el buscador y las tarjetas de lugar
